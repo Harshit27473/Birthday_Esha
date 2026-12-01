@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Happy Birthday, Esha</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="webgl-root"></div>
+
+    <!-- Sprinkling Star Trail Canvas -->
+    <canvas class="cursor-trail" id="cursor-trail" aria-hidden="true"></canvas>
+
+    <!-- Custom Celestial Arrow Cursor (Desktop Fine Pointer) -->
+    <div class="cursor-arrow" id="cursor-arrow" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M3 2.5L20.5 11.2L12.6 13.7L9.8 21.2L3 2.5Z"
+          fill="rgba(255, 249, 238, 0.94)"
+          stroke="rgba(255, 218, 165, 0.95)"
+          stroke-width="1.2"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+    <div class="cursor" id="cursor" aria-hidden="true">
+      <div class="cursor-ring">
+        <span class="cursor-label" id="cursor-label"></span>
+      </div>
+    </div>
+
+    <!-- Minimal Preloader -->
+    <div class="preloader" id="preloader">
+      <div class="preloader-inner">
+        <div class="preloader-eyebrow">FOR ESHA &middot; FROM HARSHIT</div>
+        <h1 class="preloader-title">
+          A world of light,<br />
+          <em>made just for your birthday.</em>
+        </h1>
+        <div class="preloader-progress-wrap" id="preloader-progress-wrap">
+          <div class="preloader-progress-track">
+            <div class="preloader-progress-bar" id="preloader-bar"></div>
+          </div>
+          <span class="preloader-percent" id="preloader-percent">0%</span>
+        </div>
+        <button class="enter-btn" id="enter-btn" type="button" disabled>
+          <span class="enter-btn-glow"></span>
+          <span class="enter-btn-text">Enter</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Minimal Top Bar -->
+    <header class="hud-top" id="hud-top">
+      <div class="hud-brand">
+        <span class="brand-names">For Esha</span>
+        <span class="brand-meta" id="together-counter">Happy Birthday</span>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-pill" id="photos-studio-btn" type="button" title="Add photos">
+          <span>Photos</span>
+        </button>
+        <button class="hud-pill" id="letter-shortcut-btn" type="button" title="Read letter">
+          <span class="pill-dot"></span>
+          <span>Letter</span>
+        </button>
+        <button class="hud-pill" id="sound-toggle-btn" type="button" aria-pressed="false" title="Toggle sound">
+          <span class="sound-bars" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="sound-text" id="sound-label">Sound</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Left Chapter Rail -->
+    <nav class="chapter-rail" id="chapter-rail" aria-label="Chapters"></nav>
+
+    <!-- Minimal Narrative Caption -->
+    <main class="story-overlay" id="story-overlay" aria-live="polite">
+      <div class="chapter-badge" id="chapter-badge">00 &middot; FOR ESHA</div>
+      <h2 class="chapter-heading" id="chapter-heading">A Sky Made for You</h2>
+      <p class="chapter-poetics" id="chapter-poetics">Scroll to begin.</p>
+    </main>
+
+    <!-- Bottom Progress & Mobile Chapter Dots -->
+    <div class="hud-bottom" id="hud-bottom">
+      <div class="scroll-cue" id="scroll-cue">
+        <span class="scroll-cue-line"></span>
+        <span class="cue-desktop">Scroll</span>
+        <span class="cue-mobile">Swipe</span>
+      </div>
+      <nav class="mobile-dots" id="mobile-dots" aria-label="Chapters"></nav>
+      <div class="progress-readout">
+        <span id="progress-chapter">00 / 05</span>
+        <div class="mini-progress-track">
+          <div class="mini-progress-fill" id="mini-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Wish Whisper Toast -->
+    <div class="wish-toast" id="wish-toast" aria-live="polite"></div>
+
+    <!-- Chapter 5: Sleek Minimal Moon Control Bar -->
+    <section class="heart-studio" id="heart-studio" aria-hidden="true">
+      <div class="swatch-group" role="group" aria-label="Moon Material">
+        <button
+          class="swatch-btn is-active"
+          data-preset="naturalCrescent"
+          type="button"
+          title="Natural Crescent"
+          aria-label="Natural Crescent"
+        >
+          <span class="swatch-dot" style="background: linear-gradient(135deg, #f4f3ef, #4d5666)"></span>
+        </button>
+        <button
+          class="swatch-btn"
+          data-preset="harvestGold"
+          type="button"
+          title="Harvest Moon"
+          aria-label="Harvest Moon"
+        >
+          <span class="swatch-dot" style="background: linear-gradient(135deg, #ffdba6, #7a5838)"></span>
+        </button>
+        <button
+          class="swatch-btn"
+          data-preset="silverFull"
+          type="button"
+          title="Silver Supermoon"
+          aria-label="Silver Supermoon"
+        >
+          <span class="swatch-dot" style="background: linear-gradient(135deg, #f5f8ff, #98adc7)"></span>
+        </button>
+        <button
+          class="swatch-btn"
+          data-preset="bloodEclipse"
+          type="button"
+          title="Lunar Eclipse"
+          aria-label="Lunar Eclipse"
+        >
+          <span class="swatch-dot" style="background: linear-gradient(135deg, #ffae88, #4d2224)"></span>
+        </button>
+      </div>
+      <div class="studio-divider"></div>
+      <button class="wish-btn" id="make-wish-btn" type="button">
+        <span>&#10022; Make a Wish</span>
+      </button>
+      <button class="secondary-glass-btn" id="open-letter-btn" type="button">
+        Letter
+      </button>
+      <button class="stark-pill-btn" id="ironman-toggle-btn" type="button" title="Toggle Iron Man 3000 Tribute">
+        <span>3000</span>
+      </button>
+      <a
+        class="whatsapp-pill-btn"
+        id="whatsapp-finale-link"
+        href="https://wa.me/917719592167"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Send love on WhatsApp"
+      >
+        <span>Send Love</span>
+      </a>
+    </section>
+
+    <!-- Memory Book Lightbox Modal -->
+    <div class="modal-backdrop" id="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="glass-card memory-dialog" id="memory-dialog">
+        <div class="book-spine" aria-hidden="true"></div>
+        <div class="book-flip-sheet" id="book-flip-sheet" aria-hidden="true"></div>
+        <button class="modal-close" id="memory-close" type="button" aria-label="Close memory">&times;</button>
+        <div class="memory-visual-wrap">
+          <img id="memory-img" alt="" />
+        </div>
+        <div class="memory-meta">
+          <span class="memory-date" id="memory-date"></span>
+          <h3 class="memory-title" id="memory-title"></h3>
+          <p class="memory-note" id="memory-note"></p>
+          <label class="replace-photo-label">
+            <input type="file" accept="image/*" id="memory-replace-input" hidden />
+            <span>Upload Photo</span>
+          </label>
+          <div class="memory-nav-row">
+            <button class="nav-mini-btn" id="memory-prev" type="button">&larr; Prev</button>
+            <span class="memory-index" id="memory-index">1 / 12</span>
+            <button class="nav-mini-btn" id="memory-next" type="button">Next &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo Manager Modal -->
+    <div class="modal-backdrop" id="photos-modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="glass-card photos-dialog">
+        <button class="modal-close" id="photos-close" type="button" aria-label="Close photo studio">&times;</button>
+        <div class="letter-eyebrow">GALLERY</div>
+        <h2 class="photos-heading">Add Your Photos</h2>
+        <label class="dropzone" id="photos-dropzone">
+          <input type="file" accept="image/*" multiple id="photos-batch-input" hidden />
+          <span>Tap to select photos or drag &amp; drop here</span>
+        </label>
+        <div class="photos-grid" id="photos-grid"></div>
+      </div>
+    </div>
+
+    <!-- Wish Selection Modal -->
+    <div class="modal-backdrop" id="wish-modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="glass-card wish-dialog">
+        <button class="modal-close" id="wish-close" type="button" aria-label="Close wishes">&times;</button>
+        <div class="letter-eyebrow">MAKE A BIRTHDAY WISH</div>
+        <h2 class="wish-heading">Choose a wish for the comet</h2>
+        <div class="wish-list" id="wish-list"></div>
+        <form class="custom-wish-form" id="custom-wish-form">
+          <input
+            type="text"
+            id="custom-wish-input"
+            class="custom-wish-input"
+            placeholder="Or write your own wish..."
+            maxlength="140"
+            autocomplete="off"
+          />
+          <button class="wish-send-btn" type="submit">Send &#10022;</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Birthday Letter Modal -->
+    <div class="modal-backdrop" id="letter-modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="glass-card letter-dialog">
+        <button class="modal-close" id="letter-close" type="button" aria-label="Close letter">&times;</button>
+        <div class="letter-eyebrow">HAPPY BIRTHDAY, CHUNCHUN</div>
+        <h2 class="letter-title" id="letter-title">Hey Chunchun,</h2>
+        <div class="letter-body" id="letter-body"></div>
+        <div class="letter-signature" id="letter-signature">With all my love — Harshit</div>
+
+        <!-- Final Iron Man Tribute inside the Letter -->
+        <div class="stark-tribute-card">
+          <div class="stark-reactor-icon" aria-hidden="true">
+            <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="#7be8ff" stroke-width="2" stroke-opacity="0.7" />
+              <circle cx="32" cy="32" r="21" stroke="#f2c166" stroke-width="1.5" stroke-dasharray="4 4" />
+              <polygon points="32,46 18,22 46,22" stroke="#b8f4ff" stroke-width="2.2" fill="rgba(123,232,255,0.18)" />
+            </svg>
+          </div>
+          <div class="stark-tribute-text">
+            <div class="stark-quote">“I love you 3000”</div>
+            <div class="stark-sub">Tony Stark &times; Harshit</div>
+          </div>
+          <button class="stark-launch-btn" id="launch-ironman-btn" type="button">
+            See in 3D &#10022;
+          </button>
+        </div>
+
+        <a
+          class="whatsapp-letter-btn"
+          id="whatsapp-letter-link"
+          href="https://wa.me/917719592167"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Send Love to Harshit on WhatsApp &rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
