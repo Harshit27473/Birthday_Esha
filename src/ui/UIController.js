@@ -1,31 +1,5 @@
 import { STORY_CONFIG } from '../config/story.js';
 
-const STORAGE_KEY = 'esha_harshit_custom_photos_v1';
-
-function readFileAsCompressedDataURL(file, maxDim = 1400) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
 export class UIController {
   constructor({ experience, soundscape }) {
     this.experience = experience;
@@ -68,10 +42,12 @@ export class UIController {
     this.openLetterBtn = document.getElementById('open-letter-btn');
     this.ironmanToggleBtn = document.getElementById('ironman-toggle-btn');
     this.launchIronmanBtn = document.getElementById('launch-ironman-btn');
-    this.photosStudioBtn = document.getElementById('photos-studio-btn');
+    this.themeButtons = Array.from(document.querySelectorAll('.theme-pill'));
 
     this.memoryModal = document.getElementById('memory-modal');
     this.bookFlipSheet = document.getElementById('book-flip-sheet');
+    this.bookSheetFront = document.getElementById('book-sheet-front');
+    this.bookSheetBack = document.getElementById('book-sheet-back');
     this.memoryClose = document.getElementById('memory-close');
     this.memoryImg = document.getElementById('memory-img');
     this.memoryDate = document.getElementById('memory-date');
@@ -80,13 +56,6 @@ export class UIController {
     this.memoryIndexLabel = document.getElementById('memory-index');
     this.memoryPrev = document.getElementById('memory-prev');
     this.memoryNext = document.getElementById('memory-next');
-    this.memoryReplaceInput = document.getElementById('memory-replace-input');
-
-    this.photosModal = document.getElementById('photos-modal');
-    this.photosClose = document.getElementById('photos-close');
-    this.photosDropzone = document.getElementById('photos-dropzone');
-    this.photosBatchInput = document.getElementById('photos-batch-input');
-    this.photosGrid = document.getElementById('photos-grid');
 
     this.letterModal = document.getElementById('letter-modal');
     this.letterClose = document.getElementById('letter-close');
@@ -97,51 +66,74 @@ export class UIController {
     this.currentMemoryIndex = 0;
     this.railItems = [];
     this.mobileDotItems = [];
-    this.savedPhotos = this.loadSavedPhotos();
 
     this.initCursor();
     this.initChapterRail();
     this.initLetterContent();
     this.initWishOptions();
     this.initWhatsAppLinks();
-    this.initTogetherCounter();
-    this.restoreSavedPhotos();
+    this.initTheme();
     this.bindUIEvents();
   }
 
-  loadSavedPhotos() {
+  initTheme() {
+    let initialTheme = 'space';
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    } catch {
-      return {};
-    }
-  }
-
-  persistPhoto(index, dataUrl) {
-    this.savedPhotos[index] = dataUrl;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.savedPhotos));
-    } catch {
-      // Ignore quota exceeded gracefully; in-memory texture still works for this session
-    }
-  }
-
-  restoreSavedPhotos() {
-    Object.entries(this.savedPhotos).forEach(([idxStr, dataUrl]) => {
-      const idx = Number(idxStr);
-      if (!Number.isNaN(idx) && dataUrl) {
-        this.experience.applyCustomPhoto(idx, dataUrl);
+      const saved = localStorage.getItem('esha_theme_v1');
+      if (saved === 'space' || saved === 'avengers' || saved === 'maxton') {
+        initialTheme = saved;
       }
+    } catch {
+      // Ignore storage errors
+    }
+    this.applyTheme(initialTheme, false);
+  }
+
+  applyTheme(themeId, playFeedback = true) {
+    const theme = this.experience.setTheme(themeId);
+    if (!theme) return;
+
+    document.body.dataset.theme = themeId;
+    this.soundscape.setTheme(themeId);
+
+    this.themeButtons.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.theme === themeId);
     });
+
+    // Sync moon preset swatch & Iron Man 3000 toggle with theme
+    document.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.preset === theme.moonPreset);
+    });
+    this.ironmanToggleBtn?.classList.toggle('is-active', Boolean(theme.autoIronMan));
+
+    try {
+      localStorage.setItem('esha_theme_v1', themeId);
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (playFeedback && this.experience.isEntered) {
+      this.soundscape.playChime(themeId === 'avengers' ? 587.33 : themeId === 'maxton' ? 659.25 : 783.99, 1.4);
+    }
   }
 
   initCursor() {
+    const isTouchOnly =
+      window.matchMedia?.('(pointer: coarse)').matches &&
+      !window.matchMedia?.('(pointer: fine)').matches;
+
+    if (isTouchOnly) {
+      if (this.cursorTrail) this.cursorTrail.style.display = 'none';
+      return;
+    }
+
     let cx = -100;
     let cy = -100;
     let tx = -100;
     let ty = -100;
     let lastSpawnX = -100;
     let lastSpawnY = -100;
+    let rafId = null;
 
     // Setup high-DPI 2D canvas for sprinkling star particles
     const canvas = this.cursorTrail;
@@ -151,13 +143,19 @@ export class UIController {
 
     const resizeTrail = () => {
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeTrail();
     window.addEventListener('resize', resizeTrail);
+
+    const scheduleTick = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
 
     const spawnSprinkle = (x, y, count = 2) => {
       for (let i = 0; i < count; i++) {
@@ -170,15 +168,16 @@ export class UIController {
           vy: Math.sin(angle) * speed + 0.35,
           size: 2.2 + Math.random() * 3.8,
           life: 1.0,
-          decay: 0.02 + Math.random() * 0.022,
+          decay: 0.024 + Math.random() * 0.022,
           rot: Math.random() * Math.PI,
           rotSpeed: (Math.random() - 0.5) * 0.09,
           color: starColors[Math.floor(Math.random() * starColors.length)],
         });
       }
-      if (stars.length > 140) {
-        stars.splice(0, stars.length - 140);
+      if (stars.length > 96) {
+        stars.splice(0, stars.length - 96);
       }
+      scheduleTick();
     };
 
     const drawFourPointStar = (s) => {
@@ -187,8 +186,6 @@ export class UIController {
       ctx.rotate(s.rot);
       ctx.globalAlpha = Math.max(0, s.life * s.life);
       ctx.fillStyle = s.color;
-      ctx.shadowColor = s.color;
-      ctx.shadowBlur = 8;
 
       const rOuter = s.size;
       const rInner = s.size * 0.24;
@@ -213,18 +210,20 @@ export class UIController {
         this.cursorArrow.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
       }
       const moved = Math.hypot(tx - lastSpawnX, ty - lastSpawnY);
-      if (moved > 8) {
-        spawnSprinkle(tx, ty, moved > 28 ? 3 : 1);
+      if (moved > 10) {
+        spawnSprinkle(tx, ty, moved > 30 ? 2 : 1);
         lastSpawnX = tx;
         lastSpawnY = ty;
       }
+      scheduleTick();
     });
 
     window.addEventListener('pointerdown', (e) => {
-      spawnSprinkle(e.clientX, e.clientY, 7);
+      spawnSprinkle(e.clientX, e.clientY, 6);
     });
 
     const tick = () => {
+      rafId = null;
       cx += (tx - cx) * 0.22;
       cy += (ty - cy) * 0.22;
       this.cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
@@ -246,9 +245,11 @@ export class UIController {
           }
         }
       }
-      requestAnimationFrame(tick);
+
+      if (stars.length > 0 || Math.abs(tx - cx) > 0.25 || Math.abs(ty - cy) > 0.25) {
+        scheduleTick();
+      }
     };
-    tick();
 
     document.querySelectorAll('button, label, a').forEach((el) => {
       el.addEventListener('pointerenter', () => this.setCursorState({ interactive: true }));
@@ -303,13 +304,6 @@ export class UIController {
     this.letterSignature.textContent = signature;
   }
 
-  initTogetherCounter() {
-    const el = document.getElementById('together-counter');
-    if (el) {
-      el.textContent = STORY_CONFIG.couple.subtitle;
-    }
-  }
-
   initWhatsAppLinks() {
     const { whatsappNumber, whatsappMessage } = STORY_CONFIG.couple;
     const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
@@ -335,46 +329,14 @@ export class UIController {
 
     this.letterShortcutBtn.addEventListener('click', () => this.openLetterModal());
     this.openLetterBtn.addEventListener('click', () => this.openLetterModal());
-    this.photosStudioBtn.addEventListener('click', () => this.openPhotosModal());
 
     this.letterClose.addEventListener('click', () => this.closeModals());
     this.memoryClose.addEventListener('click', () => this.closeModals());
-    this.photosClose.addEventListener('click', () => this.closeModals());
 
     this.memoryPrev.addEventListener('click', () => this.stepMemory(-1));
     this.memoryNext.addEventListener('click', () => this.stepMemory(1));
 
-    this.memoryReplaceInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const dataUrl = await readFileAsCompressedDataURL(file);
-      this.experience.applyCustomPhoto(this.currentMemoryIndex, dataUrl);
-      this.persistPhoto(this.currentMemoryIndex, dataUrl);
-      this.memoryImg.src = dataUrl;
-      e.target.value = '';
-    });
-
-    this.photosBatchInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      await this.handleBatchUpload(files);
-      e.target.value = '';
-    });
-
-    this.photosDropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      this.photosDropzone.classList.add('is-dragover');
-    });
-    this.photosDropzone.addEventListener('dragleave', () => {
-      this.photosDropzone.classList.remove('is-dragover');
-    });
-    this.photosDropzone.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      this.photosDropzone.classList.remove('is-dragover');
-      const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
-      await this.handleBatchUpload(files);
-    });
-
-    [this.memoryModal, this.letterModal, this.photosModal, this.wishModal].forEach((modal) => {
+    [this.memoryModal, this.letterModal, this.wishModal].forEach((modal) => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) this.closeModals();
       });
@@ -406,6 +368,12 @@ export class UIController {
       });
     });
 
+    this.themeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.applyTheme(btn.dataset.theme, true);
+      });
+    });
+
     this.makeWishBtn.addEventListener('click', () => {
       if (this.makeWishBtn.disabled) return;
       this.openWishModal();
@@ -417,7 +385,7 @@ export class UIController {
       if (active) {
         this.soundscape.playStarkPowerUp();
         if (this.wishToast) {
-          this.wishToast.textContent = '“I love you 3000” — Iron Man';
+          this.wishToast.textContent = '“I love you 3000” — Dr. Doom';
           this.wishToast.classList.add('is-visible');
           setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3600);
         }
@@ -431,55 +399,10 @@ export class UIController {
       this.ironmanToggleBtn?.classList.add('is-active');
       this.soundscape.playStarkPowerUp();
       if (this.wishToast) {
-        this.wishToast.textContent = '“I love you 3000” — Iron Man';
+        this.wishToast.textContent = '“I love you 3000” — Dr. Doom';
         this.wishToast.classList.add('is-visible');
         setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3800);
       }
-    });
-  }
-
-  async handleBatchUpload(files) {
-    for (let i = 0; i < files.length && i < STORY_CONFIG.memories.length; i++) {
-      const dataUrl = await readFileAsCompressedDataURL(files[i]);
-      this.experience.applyCustomPhoto(i, dataUrl);
-      this.persistPhoto(i, dataUrl);
-    }
-    this.renderPhotosGrid();
-  }
-
-  renderPhotosGrid() {
-    this.photosGrid.innerHTML = '';
-    STORY_CONFIG.memories.forEach((mem, idx) => {
-      const slot = document.createElement('label');
-      slot.className = 'photo-slot';
-
-      const img = document.createElement('img');
-      img.src = mem.customDataUrl || (mem.hasRealPhoto ? mem.src : mem.fallbackDataUrl);
-      img.alt = mem.title;
-
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*';
-      input.hidden = true;
-      input.addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const dataUrl = await readFileAsCompressedDataURL(file);
-        this.experience.applyCustomPhoto(idx, dataUrl);
-        this.persistPhoto(idx, dataUrl);
-        img.src = dataUrl;
-      });
-
-      const caption = document.createElement('div');
-      caption.className = 'photo-slot-caption';
-      caption.innerHTML = `<span>${mem.date}</span>${mem.title}`;
-
-      slot.appendChild(img);
-      slot.appendChild(input);
-      slot.appendChild(caption);
-      slot.addEventListener('pointerenter', () => this.setCursorState({ interactive: true }));
-      slot.addEventListener('pointerleave', () => this.setCursorState({ interactive: false }));
-      this.photosGrid.appendChild(slot);
     });
   }
 
@@ -547,39 +470,100 @@ export class UIController {
     this.soundscape.playChime(659.25, 1.2);
   }
 
+  renderSheetMetaHTML(mem, index, total) {
+    return `
+      <div class="book-sheet-meta">
+        <span class="memory-date">${mem.date}</span>
+        <h3 class="memory-title">${mem.title}</h3>
+        <p class="memory-note">${mem.note}</p>
+        <div class="memory-nav-row">
+          <span class="nav-mini-btn">&larr; Prev</span>
+          <span class="memory-index">${index + 1} / ${total}</span>
+          <span class="nav-mini-btn">Next &rarr;</span>
+        </div>
+      </div>
+    `;
+  }
+
+  getMemorySrc(mem) {
+    return mem.customDataUrl || (mem.hasRealPhoto ? mem.src : mem.fallbackDataUrl);
+  }
+
   stepMemory(dir) {
     if (this.isFlippingPage) return;
     const total = STORY_CONFIG.memories.length;
-    const nextIdx = (this.currentMemoryIndex + dir + total) % total;
+    const prevIdx = this.currentMemoryIndex;
+    const nextIdx = (prevIdx + dir + total) % total;
+    const currentMem = STORY_CONFIG.memories[prevIdx];
+    const nextMem = STORY_CONFIG.memories[nextIdx];
+    if (!currentMem || !nextMem) return;
 
-    if (!this.bookFlipSheet) {
+    const isMobile = window.innerWidth <= 820;
+    if (!this.bookFlipSheet || !this.bookSheetFront || !this.bookSheetBack || isMobile) {
+      this.memoryImg.style.opacity = '0.25';
       this.openMemoryModal(nextIdx);
+      requestAnimationFrame(() => {
+        this.memoryImg.style.transition = 'opacity 0.35s ease';
+        this.memoryImg.style.opacity = '1';
+      });
       return;
     }
 
     this.isFlippingPage = true;
-    const animClass = dir > 0 ? 'is-flipping-next' : 'is-flipping-prev';
-    this.bookFlipSheet.classList.remove('is-flipping-next', 'is-flipping-prev');
-    void this.bookFlipSheet.offsetWidth;
-    this.bookFlipSheet.classList.add(animClass);
-    this.soundscape.playChime(dir > 0 ? 698.46 : 587.33, 0.7);
+    const currentSrc = this.getMemorySrc(currentMem);
+    const nextSrc = this.getMemorySrc(nextMem);
 
-    // Swap page content cleanly when flipping sheet reaches 90° edge-on
-    setTimeout(() => {
-      this.openMemoryModal(nextIdx);
-    }, 260);
+    // Preload next photo before starting flip so the back face is crisp immediately
+    const preloader = new Image();
+    preloader.src = nextSrc;
 
-    setTimeout(() => {
+    const startTurn = () => {
+      if (dir > 0) {
+        // Flip right page -> left page: Front = current text, Back = next photo
+        this.bookSheetFront.innerHTML = this.renderSheetMetaHTML(currentMem, prevIdx, total);
+        this.bookSheetBack.innerHTML = `<img class="book-sheet-photo" src="${nextSrc}" alt="" />`;
+
+        // Reveal next text underneath right away while left keeps current photo until landing
+        this.memoryDate.textContent = nextMem.date;
+        this.memoryTitle.textContent = nextMem.title;
+        this.memoryNote.textContent = nextMem.note;
+        this.memoryIndexLabel.textContent = `${nextIdx + 1} / ${total}`;
+      } else {
+        // Flip left page -> right page: Front = current photo, Back = previous text
+        this.bookSheetFront.innerHTML = `<img class="book-sheet-photo" src="${currentSrc}" alt="" />`;
+        this.bookSheetBack.innerHTML = this.renderSheetMetaHTML(nextMem, nextIdx, total);
+
+        // Reveal previous photo underneath on left while right keeps current text until landing
+        this.memoryImg.src = nextSrc;
+        this.memoryImg.alt = nextMem.title;
+      }
+
+      const animClass = dir > 0 ? 'is-flipping-next' : 'is-flipping-prev';
       this.bookFlipSheet.classList.remove('is-flipping-next', 'is-flipping-prev');
-      this.isFlippingPage = false;
-    }, 580);
-  }
+      void this.bookFlipSheet.offsetWidth;
+      this.bookFlipSheet.classList.add(animClass);
+      this.soundscape.playPageTurn?.(dir);
 
-  openPhotosModal() {
-    this.renderPhotosGrid();
-    this.photosModal.classList.add('is-open');
-    this.photosModal.setAttribute('aria-hidden', 'false');
-    this.experience.setModalOpen(true);
+      setTimeout(() => {
+        this.currentMemoryIndex = nextIdx;
+        this.memoryDate.textContent = nextMem.date;
+        this.memoryTitle.textContent = nextMem.title;
+        this.memoryNote.textContent = nextMem.note;
+        this.memoryIndexLabel.textContent = `${nextIdx + 1} / ${total}`;
+        this.memoryImg.src = nextSrc;
+        this.memoryImg.alt = nextMem.title;
+
+        this.bookFlipSheet.classList.remove('is-flipping-next', 'is-flipping-prev');
+        this.isFlippingPage = false;
+      }, 720);
+    };
+
+    if (preloader.complete) {
+      startTurn();
+    } else {
+      preloader.onload = startTurn;
+      preloader.onerror = startTurn;
+    }
   }
 
   initWishOptions() {
@@ -637,7 +621,7 @@ export class UIController {
   }
 
   closeModals() {
-    [this.memoryModal, this.letterModal, this.photosModal, this.wishModal].forEach((m) => {
+    [this.memoryModal, this.letterModal, this.wishModal].forEach((m) => {
       if (!m) return;
       m.classList.remove('is-open');
       m.setAttribute('aria-hidden', 'true');

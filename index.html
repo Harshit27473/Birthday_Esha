@@ -38,10 +38,10 @@
     <!-- Minimal Preloader -->
     <div class="preloader" id="preloader">
       <div class="preloader-inner">
-        <div class="preloader-eyebrow">FOR ESHA &middot; FROM HARSHIT</div>
+        <div class="preloader-eyebrow">FOR ESHA</div>
         <h1 class="preloader-title">
-          A world of light,<br />
-          <em>made just for your birthday.</em>
+          Happy Birthday,<br />
+          <em>Chunchun.</em>
         </h1>
         <div class="preloader-progress-wrap" id="preloader-progress-wrap">
           <div class="preloader-progress-track">
@@ -60,12 +60,13 @@
     <header class="hud-top" id="hud-top">
       <div class="hud-brand">
         <span class="brand-names">For Esha</span>
-        <span class="brand-meta" id="together-counter">Happy Birthday</span>
       </div>
       <div class="hud-actions">
-        <button class="hud-pill" id="photos-studio-btn" type="button" title="Add photos">
-          <span>Photos</span>
-        </button>
+        <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Theme">
+          <button class="theme-pill is-active" data-theme="space" type="button">Space</button>
+          <button class="theme-pill" data-theme="avengers" type="button">Avengers</button>
+          <button class="theme-pill" data-theme="maxton" type="button">Maxton Hall</button>
+        </div>
         <button class="hud-pill" id="letter-shortcut-btn" type="button" title="Read letter">
           <span class="pill-dot"></span>
           <span>Letter</span>
@@ -84,8 +85,8 @@
 
     <!-- Minimal Narrative Caption -->
     <main class="story-overlay" id="story-overlay" aria-live="polite">
-      <div class="chapter-badge" id="chapter-badge">00 &middot; FOR ESHA</div>
-      <h2 class="chapter-heading" id="chapter-heading">A Sky Made for You</h2>
+      <div class="chapter-badge" id="chapter-badge">FOR ESHA</div>
+      <h2 class="chapter-heading" id="chapter-heading">Happy Birthday, Esha</h2>
       <p class="chapter-poetics" id="chapter-poetics">Scroll to begin.</p>
     </main>
 
@@ -155,7 +156,7 @@
       <button class="secondary-glass-btn" id="open-letter-btn" type="button">
         Letter
       </button>
-      <button class="stark-pill-btn" id="ironman-toggle-btn" type="button" title="Toggle Iron Man 3000 Tribute">
+      <button class="stark-pill-btn" id="ironman-toggle-btn" type="button" title="Toggle Dr. Doom 3000 Tribute">
         <span>3000</span>
       </button>
       <a
@@ -174,7 +175,10 @@
     <div class="modal-backdrop" id="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
       <div class="glass-card memory-dialog" id="memory-dialog">
         <div class="book-spine" aria-hidden="true"></div>
-        <div class="book-flip-sheet" id="book-flip-sheet" aria-hidden="true"></div>
+        <div class="book-flip-sheet" id="book-flip-sheet" aria-hidden="true">
+          <div class="book-sheet-face book-sheet-front" id="book-sheet-front"></div>
+          <div class="book-sheet-face book-sheet-back" id="book-sheet-back"></div>
+        </div>
         <button class="modal-close" id="memory-close" type="button" aria-label="Close memory">&times;</button>
         <div class="memory-visual-wrap">
           <img id="memory-img" alt="" />
@@ -183,30 +187,12 @@
           <span class="memory-date" id="memory-date"></span>
           <h3 class="memory-title" id="memory-title"></h3>
           <p class="memory-note" id="memory-note"></p>
-          <label class="replace-photo-label">
-            <input type="file" accept="image/*" id="memory-replace-input" hidden />
-            <span>Upload Photo</span>
-          </label>
           <div class="memory-nav-row">
             <button class="nav-mini-btn" id="memory-prev" type="button">&larr; Prev</button>
-            <span class="memory-index" id="memory-index">1 / 12</span>
+            <span class="memory-index" id="memory-index">1 / 8</span>
             <button class="nav-mini-btn" id="memory-next" type="button">Next &rarr;</button>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Photo Manager Modal -->
-    <div class="modal-backdrop" id="photos-modal" role="dialog" aria-modal="true" aria-hidden="true">
-      <div class="glass-card photos-dialog">
-        <button class="modal-close" id="photos-close" type="button" aria-label="Close photo studio">&times;</button>
-        <div class="letter-eyebrow">GALLERY</div>
-        <h2 class="photos-heading">Add Your Photos</h2>
-        <label class="dropzone" id="photos-dropzone">
-          <input type="file" accept="image/*" multiple id="photos-batch-input" hidden />
-          <span>Tap to select photos or drag &amp; drop here</span>
-        </label>
-        <div class="photos-grid" id="photos-grid"></div>
       </div>
     </div>
 
@@ -214,8 +200,7 @@
     <div class="modal-backdrop" id="wish-modal" role="dialog" aria-modal="true" aria-hidden="true">
       <div class="glass-card wish-dialog">
         <button class="modal-close" id="wish-close" type="button" aria-label="Close wishes">&times;</button>
-        <div class="letter-eyebrow">MAKE A BIRTHDAY WISH</div>
-        <h2 class="wish-heading">Choose a wish for the comet</h2>
+        <h2 class="wish-heading">Make a Birthday Wish</h2>
         <div class="wish-list" id="wish-list"></div>
         <form class="custom-wish-form" id="custom-wish-form">
           <input
@@ -235,23 +220,22 @@
     <div class="modal-backdrop" id="letter-modal" role="dialog" aria-modal="true" aria-hidden="true">
       <div class="glass-card letter-dialog">
         <button class="modal-close" id="letter-close" type="button" aria-label="Close letter">&times;</button>
-        <div class="letter-eyebrow">HAPPY BIRTHDAY, CHUNCHUN</div>
         <h2 class="letter-title" id="letter-title">Hey Chunchun,</h2>
         <div class="letter-body" id="letter-body"></div>
-        <div class="letter-signature" id="letter-signature">With all my love — Harshit</div>
+        <div class="letter-signature" id="letter-signature">— Harshit</div>
 
-        <!-- Final Iron Man Tribute inside the Letter -->
+        <!-- Final Dr. Doom 3000 Tribute inside the Letter -->
         <div class="stark-tribute-card">
           <div class="stark-reactor-icon" aria-hidden="true">
             <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="28" stroke="#7be8ff" stroke-width="2" stroke-opacity="0.7" />
-              <circle cx="32" cy="32" r="21" stroke="#f2c166" stroke-width="1.5" stroke-dasharray="4 4" />
-              <polygon points="32,46 18,22 46,22" stroke="#b8f4ff" stroke-width="2.2" fill="rgba(123,232,255,0.18)" />
+              <circle cx="32" cy="32" r="28" stroke="#5ef28e" stroke-width="2" stroke-opacity="0.75" />
+              <circle cx="32" cy="32" r="21" stroke="#ebc267" stroke-width="1.5" stroke-dasharray="4 4" />
+              <polygon points="32,14 48,42 16,42" stroke="#5ef28e" stroke-width="1.8" fill="rgba(94,242,142,0.14)" />
+              <polygon points="32,50 16,22 48,22" stroke="#ebc267" stroke-width="1.5" fill="none" />
             </svg>
           </div>
           <div class="stark-tribute-text">
             <div class="stark-quote">“I love you 3000”</div>
-            <div class="stark-sub">Tony Stark &times; Harshit</div>
           </div>
           <button class="stark-launch-btn" id="launch-ironman-btn" type="button">
             See in 3D &#10022;
@@ -265,7 +249,7 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span>Send Love to Harshit on WhatsApp &rarr;</span>
+          <span>Send Love on WhatsApp &rarr;</span>
         </a>
       </div>
     </div>

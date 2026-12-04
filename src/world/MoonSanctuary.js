@@ -37,9 +37,7 @@ const MOON_PRESETS = {
  *   G = surface albedo (Maria basalt seas vs bright Highlands + crater ejecta rays)
  *   B = crater rim ridge mask
  */
-function bakeLunarMap(renderer) {
-  const width = 2048;
-  const height = 1024;
+function bakeLunarMap(renderer, width = 1536, height = 768) {
 
   const target = new THREE.WebGLRenderTarget(width, height, {
     minFilter: THREE.LinearMipmapLinearFilter,
@@ -167,14 +165,13 @@ function bakeLunarMap(renderer) {
         float micro = fbm(dir * 26.0);
         float meso = fbm(dir * 7.5);
 
-        // 4 octaves of multi-scale impact craters
+        // 3 octaves of multi-scale impact craters (fast startup across all GPUs)
         vec2 c1 = craterLayer(dir, 3.6, 0.55);
         vec2 c2 = craterLayer(dir + vec3(2.1), 8.2, 0.62);
         vec2 c3 = craterLayer(dir + vec3(5.3), 18.5, 0.72);
-        vec2 c4 = craterLayer(dir + vec3(9.7), 38.0, 0.78);
 
         // Maria plains are flatter & darker; highlands are rugged & brighter
-        float craterH = c1.x * 0.55 + c2.x * 0.34 + c3.x * 0.18 + c4.x * 0.08;
+        float craterH = c1.x * 0.58 + c2.x * 0.34 + c3.x * 0.18;
         float heightVal = 0.5 + craterH * (0.28 + 0.16 * mariaMask) + (meso - 0.5) * 0.18 + (micro - 0.5) * 0.08;
         heightVal = clamp(heightVal, 0.0, 1.0);
 
@@ -250,28 +247,32 @@ function createFloatingLanterns(count = 16) {
   return { group, update };
 }
 
-export function createMoonSanctuary(position, renderer) {
+export function createMoonSanctuary(position, renderer, isMobile = false) {
   const root = new THREE.Group();
   root.position.copy(position);
 
   const moonPivot = new THREE.Group();
   root.add(moonPivot);
 
-  const lunarTarget = bakeLunarMap(renderer);
+  const bakeW = isMobile ? 1024 : 1536;
+  const bakeH = isMobile ? 512 : 768;
+  const lunarTarget = bakeLunarMap(renderer, bakeW, bakeH);
   const initial = MOON_PRESETS.naturalCrescent;
 
-  // High-density sphere for crisp crater silhouette displacement
-  const moonGeo = new THREE.SphereGeometry(2.48, 160, 112);
+  // High-density sphere scaled appropriately for desktop vs mobile GPUs
+  const moonGeo = new THREE.SphereGeometry(2.48, isMobile ? 88 : 128, isMobile ? 64 : 96);
 
   const moonMat = new THREE.ShaderMaterial({
     uniforms: {
       uLunarMap: { value: lunarTarget.texture },
+      uMoonPhoto: { value: null },
+      uHasMoonPhoto: { value: 0 },
       uSunDir: { value: initial.sunDir.clone() },
       uSunColor: { value: new THREE.Color(initial.sunColor) },
       uEarthshine: { value: new THREE.Color(initial.earthshine) },
       uRimColor: { value: new THREE.Color(initial.rimColor) },
       uTint: { value: new THREE.Color(initial.tint) },
-      uTexelSize: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+      uTexelSize: { value: new THREE.Vector2(1 / bakeW, 1 / bakeH) },
       uWishBoost: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -297,6 +298,8 @@ export function createMoonSanctuary(position, renderer) {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D uLunarMap;
+      uniform sampler2D uMoonPhoto;
+      uniform float uHasMoonPhoto;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uEarthshine;
@@ -354,13 +357,48 @@ export function createMoonSanctuary(position, renderer) {
         vec3 limb = uRimColor * fresnel * (0.28 * terminator + 0.06 + uWishBoost * 0.45);
 
         vec3 finalCol = dayCol + nightCol + limb;
+
+        if (uHasMoonPhoto > 0.5 && vLocalDir.z > 0.05) {
+          vec3 pDir = normalize(vLocalDir);
+          vec2 pPlane = pDir.xy;
+          float r = length(pPlane);
+          vec2 photoUv = vec2(
+            pPlane.x / (1.58 * 1.3333) + 0.40,
+            pPlane.y / 1.58 + 0.48
+          );
+
+          float frontFacing = smoothstep(0.08, 0.52, pDir.z);
+          float radialMask = 1.0 - smoothstep(0.36, 0.74, r);
+          float inBounds =
+            step(0.01, photoUv.x) *
+            step(photoUv.x, 0.99) *
+            step(0.01, photoUv.y) *
+            step(photoUv.y, 0.99);
+          float photoMask = frontFacing * radialMask * inBounds;
+
+          vec3 photoCol = texture2D(uMoonPhoto, clamp(photoUv, 0.0, 1.0)).rgb;
+          float lunarGrain = mix(0.88, 1.06, albedo) * mix(0.84, 1.06, h);
+          vec3 litPortrait = photoCol * lunarGrain * uTint * (0.72 + 0.34 * lit + uWishBoost * 0.25);
+
+          finalCol = mix(finalCol, litPortrait + limb * 0.35, photoMask * 0.92);
+        }
+
         gl_FragColor = vec4(finalCol, 1.0);
       }
     `,
   });
 
+  const photoLoader = new THREE.TextureLoader();
+  photoLoader.load('/photos/moon-portrait.jpg', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    moonMat.uniforms.uMoonPhoto.value = tex;
+    moonMat.uniforms.uHasMoonPhoto.value = 1;
+  });
+
   const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-  moonMesh.rotation.y = -0.6;
+  moonMesh.rotation.y = 0;
   moonPivot.add(moonMesh);
 
   // Subtle atmospheric lunar corona glow behind the Moon
@@ -604,7 +642,10 @@ export function createMoonSanctuary(position, renderer) {
 
   function update(elapsed, dt, isDragging) {
     if (!isDragging) {
-      targetRotY += dt * 0.045;
+      const idleY = Math.sin(elapsed * 0.35) * 0.14;
+      const idleX = Math.cos(elapsed * 0.28) * 0.05;
+      targetRotY += (idleY - targetRotY) * Math.min(1, dt * 0.55);
+      targetRotX += (idleX - targetRotX) * Math.min(1, dt * 0.55);
     }
 
     currentRotX += (targetRotX - currentRotX) * 0.08;

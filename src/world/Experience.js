@@ -6,17 +6,22 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { STORY_CONFIG } from '../config/story.js';
+import { THEMES } from '../config/themes.js';
 import { createSkyDome } from '../shaders/skyShader.js';
 import { createStardustField } from '../shaders/particlesShader.js';
 import { FilmVignetteShader } from '../shaders/postProcessShader.js';
 import { createTwilightEnvironment } from './ProceduralEnvironment.js';
 import { createSpaceCosmos } from './SpaceCosmos.js';
+import { createAvengersWorld } from './AvengersWorld.js';
+import { createMaxtonWorld } from './MaxtonWorld.js';
 import { createFloatingPetals } from './FloatingPetals.js';
 import { createChapterPortals } from './Portals.js';
 import { createMemoryGallery } from './MemoryGallery.js';
 import { createMoonSanctuary } from './MoonSanctuary.js';
-import { createIronManHologram } from './IronManHologram.js';
-import { createTulipGarden } from './TulipGarden.js';
+import { createDrDoomHologram } from './DrDoomHologram.js';
+import { createFlyingIronMan } from './FlyingIronMan.js';
+import { createRollsRoyce } from './RollsRoyce.js';
+import { createHeartGarden } from './HeartGarden.js';
 
 export class Experience {
   constructor({ container, onProgress, onChapterChange, onMemoryClick, onHoverState, onReady }) {
@@ -29,12 +34,17 @@ export class Experience {
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio, 2);
+    this.isMobile =
+      this.width <= 820 || (navigator.maxTouchPoints > 0 && this.width <= 1024);
+    this.hasFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    this.isPageHidden = false;
 
     this.targetProgress = 0;
     this.currentProgress = 0;
     this.prevProgress = 0;
     this.activeChapterIndex = 0;
+    this.themeId = 'space';
     this.isModalOpen = false;
     this.isEntered = false;
 
@@ -56,7 +66,7 @@ export class Experience {
 
   initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isMobile,
       powerPreference: 'high-performance',
     });
     this.renderer.setSize(this.width, this.height);
@@ -96,22 +106,25 @@ export class Experience {
     this.spaceCosmos = createSpaceCosmos(this.curve);
     this.scene.add(this.spaceCosmos.group);
 
-    this.floatingPetals = createFloatingPetals(200);
+    this.floatingPetals = createFloatingPetals(
+      this.isMobile ? 140 : 260,
+      this.isMobile ? 45 : 90
+    );
     this.scene.add(this.floatingPetals.mesh);
 
     // Subtle deep-space starlight illumination
     const ambient = new THREE.AmbientLight('#cdd9eb', 0.72);
     this.scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight('#fff0d6', 2.2);
-    keyLight.position.set(-12, 10, 14);
-    this.scene.add(keyLight);
+    this.keyLight = new THREE.DirectionalLight('#fff0d6', 2.2);
+    this.keyLight.position.set(-12, 10, 14);
+    this.scene.add(this.keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#7ea8dc', 1.4);
-    rimLight.position.set(12, -4, -14);
-    this.scene.add(rimLight);
+    this.rimLight = new THREE.DirectionalLight('#7ea8dc', 1.4);
+    this.rimLight.position.set(12, -4, -14);
+    this.scene.add(this.rimLight);
 
-    this.stardust = createStardustField(950);
+    this.stardust = createStardustField(this.isMobile ? 520 : 950);
     this.scene.add(this.stardust);
 
     this.portals = createChapterPortals(this.curve, STORY_CONFIG.chapters);
@@ -129,29 +142,43 @@ export class Experience {
 
     const endPoint = this.curve.getPointAt(1.0);
     const sanctuaryPos = endPoint.clone().add(new THREE.Vector3(0, 0.25, -9.8));
-    this.moonSanctuary = createMoonSanctuary(sanctuaryPos, this.renderer);
+    this.avengersWorld = createAvengersWorld(this.curve, sanctuaryPos);
+    this.scene.add(this.avengersWorld.group);
+
+    this.maxtonWorld = createMaxtonWorld(this.curve, sanctuaryPos);
+    this.scene.add(this.maxtonWorld.group);
+
+    this.moonSanctuary = createMoonSanctuary(sanctuaryPos, this.renderer, this.isMobile);
     this.scene.add(this.moonSanctuary.root);
 
-    this.ironManHologram = createIronManHologram(
+    this.flyingIronMan = createFlyingIronMan(this.curve);
+    this.flyingIronMan.setViewportAspect(aspect);
+    this.scene.add(this.flyingIronMan.root);
+
+    this.rollsRoyce = createRollsRoyce(this.curve);
+    this.scene.add(this.rollsRoyce.root);
+
+    this.drDoomHologram = createDrDoomHologram(
       sanctuaryPos.clone().add(new THREE.Vector3(0, 0.15, 3.3))
     );
-    this.scene.add(this.ironManHologram.root);
+    this.drDoomHologram.setViewportAspect(aspect);
+    this.scene.add(this.drDoomHologram.root);
 
-    const holoLight = new THREE.PointLight('#7be8ff', 2.8, 14, 1.4);
+    const holoLight = new THREE.PointLight('#5ef28e', 2.8, 14, 1.4);
     holoLight.position.copy(sanctuaryPos).add(new THREE.Vector3(0, 1.2, 5.2));
     this.scene.add(holoLight);
 
-    this.tulips = createTulipGarden(this.curve, sanctuaryPos);
-    this.tulips.setViewportAspect(aspect);
-    this.scene.add(this.tulips.group);
+    this.hearts = createHeartGarden(this.curve, sanctuaryPos);
+    this.hearts.setViewportAspect(aspect);
+    this.scene.add(this.hearts.group);
 
-    const moonLight = new THREE.PointLight('#ffe7cc', 4.8, 28, 1.3);
-    moonLight.position.copy(sanctuaryPos).add(new THREE.Vector3(-4.5, 2.5, 4.8));
-    this.scene.add(moonLight);
+    this.moonLight = new THREE.PointLight('#ffe7cc', 4.8, 28, 1.3);
+    this.moonLight.position.copy(sanctuaryPos).add(new THREE.Vector3(-4.5, 2.5, 4.8));
+    this.scene.add(this.moonLight);
 
-    const moonRim = new THREE.PointLight('#9ec4f0', 3.4, 22, 1.4);
-    moonRim.position.copy(sanctuaryPos).add(new THREE.Vector3(4.5, -1.5, -2.5));
-    this.scene.add(moonRim);
+    this.moonRim = new THREE.PointLight('#9ec4f0', 3.4, 22, 1.4);
+    this.moonRim.position.copy(sanctuaryPos).add(new THREE.Vector3(4.5, -1.5, -2.5));
+    this.scene.add(this.moonRim);
 
     this.tmpNebAA = new THREE.Color();
     this.tmpNebAB = new THREE.Color();
@@ -184,6 +211,8 @@ export class Experience {
 
   bindEvents() {
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     window.addEventListener('wheel', this.handleWheel, { passive: false });
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerdown', this.handlePointerDown);
@@ -253,10 +282,19 @@ export class Experience {
     );
   }
 
+  handleVisibilityChange = () => {
+    this.isPageHidden = document.visibilityState === 'hidden';
+    if (!this.isPageHidden) {
+      this.clock.getDelta();
+    }
+  };
+
   handleResize = () => {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio, 2);
+    this.isMobile =
+      this.width <= 820 || (navigator.maxTouchPoints > 0 && this.width <= 1024);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
 
     const aspect = this.width / this.height;
     this.baseFov = this.getResponsiveFov(aspect);
@@ -264,7 +302,9 @@ export class Experience {
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
     this.memories.setViewportAspect(aspect);
-    this.tulips.setViewportAspect(aspect);
+    this.hearts.setViewportAspect(aspect);
+    this.flyingIronMan.setViewportAspect(aspect);
+    this.drDoomHologram.setViewportAspect(aspect);
 
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(this.dpr);
@@ -354,11 +394,41 @@ export class Experience {
   }
 
   setIronManActive(active) {
-    this.ironManHologram.setActive(active);
+    this.drDoomHologram.setActive(active);
   }
 
   toggleIronMan() {
-    return this.ironManHologram.toggle();
+    return this.drDoomHologram.toggle();
+  }
+
+  setTheme(themeId) {
+    const theme = THEMES[themeId];
+    if (!theme) return null;
+    this.themeId = themeId;
+
+    this.scene.fog.color.set(theme.fog);
+    this.skyDome.material.uniforms.uThemeMode.value =
+      themeId === 'avengers' ? 1.0 : themeId === 'maxton' ? 2.0 : 0.0;
+    this.skyDome.material.uniforms.uSpaceBase.value.set(theme.spaceBase);
+    this.stardust.material.uniforms.uColorA.value.set(theme.stardustA);
+    this.stardust.material.uniforms.uColorB.value.set(theme.stardustB);
+
+    this.spaceCosmos.group.visible = themeId === 'space';
+    this.avengersWorld.group.visible = themeId === 'avengers';
+    this.maxtonWorld.group.visible = themeId === 'maxton';
+    this.floatingPetals.mesh.visible = true;
+
+    this.keyLight.color.set(theme.keyLight);
+    this.rimLight.color.set(theme.rimLight);
+    this.moonLight.color.set(theme.moonLight);
+    this.moonRim.color.set(theme.moonRim);
+
+    this.spaceCosmos.setPalette(theme.cloudColors, theme.planetRing, theme.meteorColor);
+    this.portals.setThemeColors(theme.portalRing, theme.portalOuter, theme.portalGlow, themeId);
+    this.moonSanctuary.setPreset(theme.moonPreset);
+    this.drDoomHologram.setActive(theme.autoIronMan);
+
+    return theme;
   }
 
   applyCustomPhoto(index, dataUrl) {
@@ -385,6 +455,13 @@ export class Experience {
       .copy(this.tmpGlowA.set(chA.glow))
       .lerp(this.tmpGlowB.set(chB.glow), alpha);
 
+    const override = THEMES[this.themeId]?.nebulaOverride;
+    if (override) {
+      skyU.uNebulaA.value.lerp(this.tmpNebAB.set(override.nebulaA), 0.78);
+      skyU.uNebulaB.value.lerp(this.tmpNebBB.set(override.nebulaB), 0.78);
+      skyU.uGlowColor.value.lerp(this.tmpGlowB.set(override.glow), 0.78);
+    }
+
     let closestIdx = 0;
     let bestDist = Infinity;
     chapters.forEach((ch, i) => {
@@ -403,6 +480,7 @@ export class Experience {
 
   animate = () => {
     requestAnimationFrame(this.animate);
+    if (this.isPageHidden) return;
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
@@ -441,13 +519,15 @@ export class Experience {
 
     this.updateAtmosphere(this.currentProgress);
     this.spaceCosmos.update(elapsed);
+    this.avengersWorld.update(elapsed);
+    this.maxtonWorld.update(elapsed);
     this.floatingPetals.update(elapsed);
     this.stardust.material.uniforms.uTime.value = elapsed;
     this.stardust.material.uniforms.uScrollSpeed.value = scrollSpeed;
     this.portals.update(elapsed, this.currentProgress);
 
     let nextHovered = -1;
-    if (this.isEntered && !this.isModalOpen && !this.isDraggingHeart) {
+    if (this.hasFinePointer && this.isEntered && !this.isModalOpen && !this.isDraggingHeart) {
       this.raycaster.setFromCamera(this.pointerNDC, this.camera);
       const hits = this.raycaster.intersectObjects(this.memories.interactiveMeshes, false);
       if (hits.length > 0 && hits[0].distance < 28) {
@@ -466,8 +546,10 @@ export class Experience {
 
     this.memories.update(elapsed, this.hoveredMemoryIndex, this.smoothPointer);
     this.moonSanctuary.update(elapsed, dt, this.isDraggingHeart);
-    this.ironManHologram.update(elapsed, dt);
-    this.tulips.update(elapsed);
+    this.flyingIronMan.update(elapsed, this.currentProgress, this.themeId === 'avengers');
+    this.rollsRoyce.update(elapsed, this.currentProgress, scrollSpeed, this.themeId === 'maxton');
+    this.drDoomHologram.update(elapsed, dt);
+    this.hearts.update(elapsed);
 
     this.onProgress?.(this.currentProgress, this.activeChapterIndex);
 

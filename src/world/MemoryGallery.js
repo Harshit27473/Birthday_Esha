@@ -172,12 +172,12 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
 
   const glassSlabMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#fff0e8'),
-    roughness: 0.08,
-    metalness: 0.08,
-    transmission: 0.78,
-    thickness: 0.45,
+    roughness: 0.1,
+    metalness: 0.12,
+    transparent: true,
+    opacity: 0.42,
     ior: 1.48,
-    iridescence: 0.9,
+    iridescence: 0.85,
     clearcoat: 1.0,
     envMapIntensity: 1.75,
   });

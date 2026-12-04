@@ -1,70 +1,86 @@
 /**
- * Web Audio API procedural twilight soundscape.
- * Creates an ambient harmonic pad + crystalline chimes on portal transitions, memory opens, and birthday wishes.
+ * Audio & soundscape controller:
+ * Streams "Sparkle" (/audio/sparkle.mp3) with smooth volume fades for background music,
+ * layered with subtle Web Audio API chimes & page-turn effects.
  */
 export class Soundscape {
   constructor() {
     this.ctx = null;
-    this.masterGain = null;
+    this.sfxGain = null;
+    this.bgm = null;
+    this.fadeRaf = null;
+    this.targetVolume = 0.55;
     this.enabled = false;
-    this.oscillators = [];
-    this.lfo = null;
+    this.theme = 'space';
   }
 
   init() {
-    if (this.ctx) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!this.bgm) {
+      this.bgm = new Audio('/audio/sparkle.mp3');
+      this.bgm.loop = true;
+      this.bgm.preload = 'auto';
+      this.bgm.volume = 0;
+    }
 
-    this.ctx = new AudioCtx();
-    this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0.0001;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.25;
+        this.sfxGain.connect(this.ctx.destination);
+      }
+    }
+  }
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 620;
-    filter.Q.value = 1.2;
+  fadeBgmTo(target, durationMs = 700, onDone = null) {
+    if (!this.bgm) return;
+    if (this.fadeRaf) cancelAnimationFrame(this.fadeRaf);
 
-    filter.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    const startVol = this.bgm.volume;
+    const startTime = performance.now();
 
-    // Warm major-7th twilight pad (Fmaj7 voicing: F3, A3, C4, E4)
-    const freqs = [174.61, 220.0, 261.63, 329.63];
-    freqs.forEach((f, i) => {
-      const osc = this.ctx.createOscillator();
-      const oscGain = this.ctx.createGain();
-      osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-      osc.frequency.value = f;
-      osc.detune.value = (i - 1.5) * 4.5;
-      oscGain.gain.value = i === 0 ? 0.14 : 0.08;
-      osc.connect(oscGain);
-      oscGain.connect(filter);
-      osc.start();
-      this.oscillators.push(osc);
-    });
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const eased = t * (2 - t);
+      this.bgm.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * eased));
+      if (t < 1) {
+        this.fadeRaf = requestAnimationFrame(step);
+      } else {
+        this.fadeRaf = null;
+        onDone?.();
+      }
+    };
+    this.fadeRaf = requestAnimationFrame(step);
+  }
 
-    // Gentle LFO breathing on the lowpass cutoff
-    this.lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    this.lfo.frequency.value = 0.09;
-    lfoGain.gain.value = 240;
-    this.lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    this.lfo.start();
+  setTheme(themeId) {
+    this.theme = themeId;
   }
 
   toggle() {
-    if (!this.ctx) this.init();
-    if (!this.ctx) return false;
+    this.init();
 
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
 
     this.enabled = !this.enabled;
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setTargetAtTime(this.enabled ? 0.22 : 0.0001, now, 0.45);
+
+    if (this.bgm) {
+      if (this.enabled) {
+        const playPromise = this.bgm.play();
+        if (playPromise?.catch) {
+          playPromise.catch(() => {});
+        }
+        this.fadeBgmTo(this.targetVolume, 900);
+      } else {
+        this.fadeBgmTo(0, 450, () => {
+          if (!this.enabled) this.bgm.pause();
+        });
+      }
+    }
+
     return this.enabled;
   }
 
@@ -75,56 +91,90 @@ export class Soundscape {
     return true;
   }
 
+  scheduleSfxTone(freq, startTime, duration = 1.6, velocity = 0.08) {
+    if (!this.enabled || !this.ctx || !this.sfxGain) return;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(freq * 4, 2200), startTime);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 380), startTime + duration * 0.75);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.linearRampToValueAtTime(velocity, startTime + 0.018);
+    env.gain.exponentialRampToValueAtTime(velocity * 0.3, startTime + duration * 0.3);
+    env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(this.sfxGain);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.06);
+  }
+
   playChime(freq = 659.25, duration = 1.4) {
     if (!this.enabled || !this.ctx) return;
+    this.scheduleSfxTone(freq, this.ctx.currentTime, duration, 0.075);
+  }
+
+  playPageTurn(dir = 1) {
+    if (!this.enabled || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
+    const len = Math.floor(this.ctx.sampleRate * 0.28);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env * 0.16;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(dir > 0 ? 900 : 1200, now);
+    bp.frequency.exponentialRampToValueAtTime(dir > 0 ? 1500 : 750, now + 0.26);
+    bp.Q.value = 1.1;
+
     const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + duration + 0.05);
+    noise.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.sfxGain);
+    noise.start(now);
   }
 
   playCometApproach() {
     if (!this.enabled || !this.ctx) return;
+    const notes = [392.0, 440.0, 523.25, 659.25, 783.99];
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(329.63, now);
-    osc.frequency.exponentialRampToValueAtTime(880.0, now + 1.25);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.65);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
-
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 1.4);
+    notes.forEach((f, i) => {
+      this.scheduleSfxTone(f, now + i * 0.18, 1.5, 0.065);
+    });
   }
 
   playStarkPowerUp() {
     if (!this.enabled || !this.ctx) return;
-    const chord = [261.63, 392.0, 523.25, 659.25];
+    const chord = [293.66, 440.0, 587.33, 698.46, 880.0];
+    const now = this.ctx.currentTime;
     chord.forEach((f, i) => {
-      setTimeout(() => this.playChime(f, 1.8), i * 70);
+      this.scheduleSfxTone(f, now + i * 0.075, 1.8, 0.075);
     });
   }
 
   playWishArpeggio() {
     if (!this.enabled || !this.ctx) return;
     const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+    const now = this.ctx.currentTime;
     notes.forEach((n, idx) => {
-      setTimeout(() => this.playChime(n, 1.8), idx * 95);
+      this.scheduleSfxTone(n, now + idx * 0.095, 1.8, 0.075);
     });
   }
 }

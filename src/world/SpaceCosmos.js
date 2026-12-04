@@ -208,5 +208,17 @@ export function createSpaceCosmos(curve) {
     });
   }
 
-  return { group, update };
+  function setPalette(nextCloudColors, ringColor, meteorColor) {
+    clouds.forEach((c, idx) => {
+      c.sprite.material.color.set(nextCloudColors[idx % nextCloudColors.length]);
+    });
+    if (ringColor) {
+      planetRing.material.color.set(ringColor);
+    }
+    if (meteorColor) {
+      meteors.forEach((m) => m.mat.color.set(meteorColor));
+    }
+  }
+
+  return { group, setPalette, update };
 }
