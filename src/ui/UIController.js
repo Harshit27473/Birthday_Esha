@@ -83,16 +83,7 @@ export class UIController {
   }
 
   initTheme() {
-    let initialTheme = 'space';
-    try {
-      const saved = localStorage.getItem('esha_theme_v1');
-      if (saved === 'space' || saved === 'avengers' || saved === 'maxton') {
-        initialTheme = saved;
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    this.applyTheme(initialTheme, false);
+    this.applyTheme('space', false);
   }
 
   applyTheme(themeId, playFeedback = true) {
@@ -111,12 +102,6 @@ export class UIController {
       btn.classList.toggle('is-active', btn.dataset.preset === theme.moonPreset);
     });
     this.ironmanToggleBtn?.classList.toggle('is-active', Boolean(theme.autoIronMan));
-
-    try {
-      localStorage.setItem('esha_theme_v1', themeId);
-    } catch {
-      // Ignore storage errors
-    }
 
     if (playFeedback) {
       this.closeModals();
