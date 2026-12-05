@@ -164,8 +164,8 @@ export const STORY_CONFIG = {
       aspect: 0.75,
       src: '/photos/photo-06.jpg',
       date: 'Mirror Tunnel',
-      title: 'Main Character Energy',
-      note: 'Arms wide in the mirror tunnel — effortlessly owning the whole frame.',
+      title: 'Mirror Tunnel',
+      note: 'Arms out like you owned the whole place.',
     },
     {
       id: 'm-07',

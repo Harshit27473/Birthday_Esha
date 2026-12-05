@@ -221,9 +221,9 @@ export class Experience {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this.width, this.height),
-      0.42,
-      0.65,
-      0.72
+      0.26,
+      0.48,
+      0.82
     );
     this.composer.addPass(this.bloomPass);
 

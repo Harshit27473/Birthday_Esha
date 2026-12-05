@@ -153,12 +153,11 @@ function createPhotoShaderMaterial(texture) {
 
         vec4 tex = texture2D(uMap, vUv);
 
-        // Soft glossy glass reflection sweep
-        float sweepPos = fract(uTime * 0.25) * 2.4 - 0.7;
-        float sheen = exp(-pow((vUv.x + vUv.y - sweepPos) * 4.2, 2.0)) * (0.06 + 0.16 * uHover);
-        vec3 col = tex.rgb * (0.98 + uHover * 0.12) + vec3(1.0, 0.9, 0.84) * sheen;
+        // Subtle hover-only highlight without synthetic continuous sweep
+        float sheen = exp(-pow((vUv.x + vUv.y - 1.0) * 3.0, 2.0)) * (uHover * 0.08);
+        vec3 col = tex.rgb * (0.98 + uHover * 0.08) + vec3(1.0, 0.96, 0.9) * sheen;
 
-        gl_FragColor = vec4(col, mask * 0.98);
+        gl_FragColor = vec4(col, mask * 0.99);
       }
     `,
   });
@@ -171,15 +170,14 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
   const loader = new THREE.TextureLoader();
 
   const glassSlabMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#fff0e8'),
-    roughness: 0.1,
-    metalness: 0.12,
+    color: new THREE.Color('#161c28'),
+    roughness: 0.2,
+    metalness: 0.35,
     transparent: true,
-    opacity: 0.42,
-    ior: 1.48,
-    iridescence: 0.85,
-    clearcoat: 1.0,
-    envMapIntensity: 1.75,
+    opacity: 0.78,
+    iridescence: 0.22,
+    clearcoat: 0.85,
+    envMapIntensity: 1.35,
   });
 
   const goldRimMat = new THREE.MeshPhysicalMaterial({

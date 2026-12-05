@@ -16,8 +16,8 @@ export class UIController {
     this.passwordError = document.getElementById('password-error');
 
     this.cursor = document.getElementById('cursor');
-    this.cursorArrow = document.getElementById('cursor-arrow');
-    this.cursorTrail = document.getElementById('cursor-trail');
+    this.cursorDot = document.getElementById('cursor-dot');
+    this.cursorRibbon = document.getElementById('cursor-ribbon');
     this.cursorLabel = document.getElementById('cursor-label');
 
     this.chapterRail = document.getElementById('chapter-rail');
@@ -127,7 +127,7 @@ export class UIController {
       this.ironmanToggleBtn?.classList.remove('is-active');
       if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = false;
       const span = this.sliceCakeNowBtn?.querySelector('span');
-      if (span) span.textContent = '✦ Blow Candles & Cut';
+      if (span) span.textContent = 'Blow Candles & Cut';
       this.chapterBadge.textContent = 'HAPPY 23RD BIRTHDAY';
       this.chapterHeading.textContent = 'Make a Wish & Cut Your Cake';
     } else {
@@ -142,15 +142,15 @@ export class UIController {
   handleCakeCut() {
     if (!this.experience.isCakeShown()) return;
     const span = this.sliceCakeNowBtn?.querySelector('span');
-    if (span) span.textContent = '✨ 2003 → 23...';
+    if (span) span.textContent = '2003 → 23...';
     if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = true;
 
     this.soundscape.playCakeCelebration?.();
     this.experience.cutCake(() => {
       if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = false;
-      if (span) span.textContent = '↺ Replay 23rd Celebration';
+      if (span) span.textContent = 'Replay';
       if (this.wishToast) {
-        this.wishToast.textContent = '🎂 Happy 23rd Birthday, Esha! ✨';
+        this.wishToast.textContent = 'Happy 23rd Birthday, Esha.';
         this.wishToast.classList.add('is-visible');
         setTimeout(() => this.wishToast?.classList.remove('is-visible'), 4000);
       }
@@ -162,8 +162,8 @@ export class UIController {
       window.matchMedia?.('(pointer: coarse)').matches &&
       !window.matchMedia?.('(pointer: fine)').matches;
 
-    if (isTouchOnly) {
-      if (this.cursorTrail) this.cursorTrail.style.display = 'none';
+    if (isTouchOnly || !this.cursor) {
+      if (this.cursorRibbon) this.cursorRibbon.style.display = 'none';
       return;
     }
 
@@ -171,25 +171,22 @@ export class UIController {
     let cy = -100;
     let tx = -100;
     let ty = -100;
-    let lastSpawnX = -100;
-    let lastSpawnY = -100;
     let rafId = null;
 
-    // Setup high-DPI 2D canvas for sprinkling star particles
-    const canvas = this.cursorTrail;
+    const canvas = this.cursorRibbon;
     const ctx = canvas ? canvas.getContext('2d') : null;
-    const stars = [];
-    const starColors = ['#ffe4b8', '#fff8eb', '#cfe4ff', '#f7d2a8'];
+    const trail = [];
+    const maxPoints = 14;
 
-    const resizeTrail = () => {
+    const resizeRibbon = () => {
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resizeTrail();
-    window.addEventListener('resize', resizeTrail);
+    resizeRibbon();
+    window.addEventListener('resize', resizeRibbon);
 
     const scheduleTick = () => {
       if (!rafId) {
@@ -197,96 +194,80 @@ export class UIController {
       }
     };
 
-    const spawnSprinkle = (x, y, count = 2) => {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 0.4 + Math.random() * 1.4;
-        stars.push({
-          x: x + (Math.random() - 0.5) * 8,
-          y: y + (Math.random() - 0.5) * 8,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed + 0.35,
-          size: 2.2 + Math.random() * 3.8,
-          life: 1.0,
-          decay: 0.024 + Math.random() * 0.022,
-          rot: Math.random() * Math.PI,
-          rotSpeed: (Math.random() - 0.5) * 0.09,
-          color: starColors[Math.floor(Math.random() * starColors.length)],
-        });
-      }
-      if (stars.length > 96) {
-        stars.splice(0, stars.length - 96);
-      }
-      scheduleTick();
-    };
-
-    const drawFourPointStar = (s) => {
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.rot);
-      ctx.globalAlpha = Math.max(0, s.life * s.life);
-      ctx.fillStyle = s.color;
-
-      const rOuter = s.size;
-      const rInner = s.size * 0.24;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const r = i % 2 === 0 ? rOuter : rInner;
-        const a = (i / 8) * Math.PI * 2;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+    const getRibbonColor = () => {
+      const theme = document.body.dataset.theme;
+      if (theme === 'avengers') return '123, 232, 255';
+      if (theme === 'maxton') return '235, 209, 151';
+      return '255, 226, 189';
     };
 
     window.addEventListener('pointermove', (e) => {
       tx = e.clientX;
       ty = e.clientY;
-      if (this.cursorArrow) {
-        this.cursorArrow.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      if (this.cursorDot) {
+        this.cursorDot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
       }
-      const moved = Math.hypot(tx - lastSpawnX, ty - lastSpawnY);
-      if (moved > 10) {
-        spawnSprinkle(tx, ty, moved > 30 ? 2 : 1);
-        lastSpawnX = tx;
-        lastSpawnY = ty;
-      }
+      trail.unshift({ x: tx, y: ty, life: 1.0 });
+      if (trail.length > maxPoints) trail.pop();
       scheduleTick();
     });
 
-    window.addEventListener('pointerdown', (e) => {
-      spawnSprinkle(e.clientX, e.clientY, 6);
+    window.addEventListener('pointerdown', () => {
+      this.cursor?.classList.add('is-pressed');
+      this.cursorDot?.classList.add('is-pressed');
+    });
+
+    window.addEventListener('pointerup', () => {
+      this.cursor?.classList.remove('is-pressed');
+      this.cursorDot?.classList.remove('is-pressed');
     });
 
     const tick = () => {
       rafId = null;
-      cx += (tx - cx) * 0.22;
-      cy += (ty - cy) * 0.22;
-      this.cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+
+      const vx = tx - cx;
+      const vy = ty - cy;
+      cx += vx * 0.18;
+      cy += vy * 0.18;
+
+      const speed = Math.min(Math.hypot(vx, vy), 45);
+      const stretch = 1 + speed * 0.008;
+      const squeeze = 1 / Math.sqrt(stretch);
+      const angle = Math.atan2(vy, vx);
+
+      if (this.cursor) {
+        this.cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) rotate(${angle}rad) scale(${stretch}, ${squeeze})`;
+      }
+      if (this.cursorLabel) {
+        this.cursorLabel.style.transform = `rotate(${-angle}rad)`;
+      }
 
       if (ctx) {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-        for (let i = stars.length - 1; i >= 0; i--) {
-          const s = stars[i];
-          s.x += s.vx;
-          s.y += s.vy;
-          s.vx *= 0.98;
-          s.vy += 0.025;
-          s.rot += s.rotSpeed;
-          s.life -= s.decay;
-          if (s.life <= 0) {
-            stars.splice(i, 1);
-          } else {
-            drawFourPointStar(s);
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].life -= 0.07;
+          if (trail[i].life <= 0) trail.splice(i, 1);
+        }
+
+        if (trail.length > 1) {
+          const rgb = getRibbonColor();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = 0; i < trail.length - 1; i++) {
+            const p0 = trail[i];
+            const p1 = trail[i + 1];
+            const t = 1 - i / trail.length;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.strokeStyle = `rgba(${rgb}, ${p0.life * t * 0.42})`;
+            ctx.lineWidth = Math.max(0.4, t * 2.4);
+            ctx.stroke();
           }
         }
       }
 
-      if (stars.length > 0 || Math.abs(tx - cx) > 0.25 || Math.abs(ty - cy) > 0.25) {
+      if (trail.length > 0 || Math.abs(vx) > 0.25 || Math.abs(vy) > 0.25) {
         scheduleTick();
       }
     };
@@ -298,13 +279,13 @@ export class UIController {
   }
 
   setCursorState({ interactive = false, dragging = false, label = '' }) {
-    this.cursor.classList.toggle('is-interactive', interactive);
-    this.cursor.classList.toggle('is-dragging', dragging);
-    this.cursor.classList.toggle('has-label', Boolean(label));
-    if (this.cursorArrow) {
-      this.cursorArrow.classList.toggle('is-interactive', interactive);
+    this.cursor?.classList.toggle('is-interactive', interactive);
+    this.cursor?.classList.toggle('is-dragging', dragging);
+    this.cursor?.classList.toggle('has-label', Boolean(label));
+    this.cursorDot?.classList.toggle('has-label', Boolean(label));
+    if (this.cursorLabel) {
+      this.cursorLabel.textContent = label;
     }
-    this.cursorLabel.textContent = label;
   }
 
   initChapterRail() {
@@ -374,7 +355,7 @@ export class UIController {
         void this.passwordInputRow?.offsetWidth;
         this.passwordInputRow?.classList.add('is-error');
         if (this.passwordError) {
-          this.passwordError.textContent = 'Not quite — hint: it’s you and me combined ✦';
+          this.passwordError.textContent = 'Incorrect password. Hint: it’s you and me combined.';
         }
         this.entryPasswordInput?.focus();
         return;
@@ -474,7 +455,7 @@ export class UIController {
         this.syncCakeUI(false);
         this.soundscape.playStarkPowerUp();
         if (this.wishToast) {
-          this.wishToast.textContent = '“I love you 3000” — Dr. Doom';
+          this.wishToast.textContent = 'I love you 3000';
           this.wishToast.classList.add('is-visible');
           setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3600);
         }
@@ -489,7 +470,7 @@ export class UIController {
       this.ironmanToggleBtn?.classList.add('is-active');
       this.soundscape.playStarkPowerUp();
       if (this.wishToast) {
-        this.wishToast.textContent = '“I love you 3000” — Dr. Doom';
+        this.wishToast.textContent = 'I love you 3000';
         this.wishToast.classList.add('is-visible');
         setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3800);
       }
@@ -501,7 +482,7 @@ export class UIController {
       if (active) {
         this.soundscape.playChime(659.25, 1.2);
         if (this.wishToast) {
-          this.wishToast.textContent = 'Tap the cake or “Blow Candles & Cut” 🎂';
+          this.wishToast.textContent = 'Tap the cake or press Blow Candles & Cut.';
           this.wishToast.classList.add('is-visible');
           setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3200);
         }
@@ -690,10 +671,8 @@ export class UIController {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'wish-option-btn';
-      btn.innerHTML = `<span>${wishText}</span><span class="wish-option-spark">&#10022;</span>`;
+      btn.innerHTML = `<span>${wishText}</span><span class="wish-option-arrow">&rarr;</span>`;
       btn.addEventListener('click', () => this.launchWishComet(wishText));
-      btn.addEventListener('pointerenter', () => this.setCursorState({ interactive: true }));
-      btn.addEventListener('pointerleave', () => this.setCursorState({ interactive: false }));
       this.wishList.appendChild(btn);
     });
   }
@@ -702,7 +681,7 @@ export class UIController {
     this.closeModals();
     const span = this.makeWishBtn.querySelector('span');
     this.makeWishBtn.disabled = true;
-    span.textContent = '✦ Comet Coming...';
+    span.textContent = 'Sending...';
     this.soundscape.playCometApproach();
 
     if (this.wishToast) {
@@ -712,13 +691,13 @@ export class UIController {
 
     this.experience.triggerWishBurst(() => {
       this.soundscape.playWishArpeggio();
-      span.textContent = '✦ Wish Granted';
+      span.textContent = 'Wish Sent';
       if (this.wishToast) {
-        this.wishToast.textContent = `✦ Wish Granted: “${wishText}”`;
+        this.wishToast.textContent = `Wish sent: “${wishText}”`;
       }
       setTimeout(() => {
         this.makeWishBtn.disabled = false;
-        span.textContent = '✦ Make a Wish';
+        span.textContent = 'Make a Wish';
         this.wishToast?.classList.remove('is-visible');
       }, 3600);
     });
