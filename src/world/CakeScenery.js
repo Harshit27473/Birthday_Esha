@@ -41,7 +41,7 @@ export function createCakeScenery(centerPos) {
     clearcoatRoughness: 0.1,
   });
 
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffe5a8' });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: '#f0c478' });
   const flameMat = new THREE.MeshBasicMaterial({ color: '#ffdf8c' });
   const bokehTex = createWarmBokehTexture();
 
@@ -85,7 +85,7 @@ export function createCakeScenery(centerPos) {
         map: bokehTex,
         color: '#ffcf80',
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.46,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -145,7 +145,7 @@ export function createCakeScenery(centerPos) {
         map: bokehTex,
         color: '#ffd994',
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.42,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -168,7 +168,7 @@ export function createCakeScenery(centerPos) {
           map: bokehTex,
           color: k % 2 === 0 ? '#ffe1a6' : '#ffb8c8',
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.34,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -188,7 +188,7 @@ export function createCakeScenery(centerPos) {
   const lanternMat = new THREE.MeshStandardMaterial({
     color: '#ffe9c4',
     emissive: '#ffb668',
-    emissiveIntensity: 1.6,
+    emissiveIntensity: 1.05,
     roughness: 0.4,
     transparent: true,
     opacity: 0.9,
@@ -214,11 +214,11 @@ export function createCakeScenery(centerPos) {
   }
 
   // 5. Dedicated Warm Key & Rose Rim Lights for the Cake Celebration
-  const cakeKey = new THREE.PointLight('#fff0d4', 4.6, 18, 1.3);
+  const cakeKey = new THREE.PointLight('#fff0d4', 1.65, 18, 1.45);
   cakeKey.position.set(-2.5, 3.2, 4.2);
   group.add(cakeKey);
 
-  const cakeRoseFill = new THREE.PointLight('#ffb8ca', 2.8, 16, 1.4);
+  const cakeRoseFill = new THREE.PointLight('#ffb8ca', 1.1, 16, 1.5);
   cakeRoseFill.position.set(3.2, 1.4, 2.8);
   group.add(cakeRoseFill);
 
@@ -232,7 +232,7 @@ export function createCakeScenery(centerPos) {
     });
 
     archBulbs.forEach((b) => {
-      b.glow.material.opacity = 0.42 + 0.24 * Math.sin(elapsed * 1.6 + b.phase);
+      b.glow.material.opacity = 0.28 + 0.16 * Math.sin(elapsed * 1.6 + b.phase);
     });
 
     lanterns.forEach((l) => {

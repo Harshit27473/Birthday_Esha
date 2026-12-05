@@ -19,6 +19,9 @@ export class UIController {
     this.cursorDot = document.getElementById('cursor-dot');
     this.cursorRibbon = document.getElementById('cursor-ribbon');
     this.cursorLabel = document.getElementById('cursor-label');
+    this.cursorButterfly = document.getElementById('cursor-butterfly');
+    this.bfWingLeft = document.getElementById('bf-wing-left');
+    this.bfWingRight = document.getElementById('bf-wing-right');
 
     this.chapterRail = document.getElementById('chapter-rail');
     this.mobileDots = document.getElementById('mobile-dots');
@@ -102,11 +105,23 @@ export class UIController {
       btn.classList.toggle('is-active', btn.dataset.theme === themeId);
     });
 
-    // Sync moon preset swatch & Iron Man 3000 toggle with theme
+    // Sync moon preset swatch, Iron Man 3000 toggle & finale labels with theme
     document.querySelectorAll('.swatch-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.preset === theme.moonPreset);
     });
     this.ironmanToggleBtn?.classList.toggle('is-active', Boolean(theme.autoIronMan));
+    if (this.closeCakeBtn) {
+      this.closeCakeBtn.textContent = themeId === 'avengers' ? 'Back to Tower' : 'Back to Moon';
+    }
+    const finaleChapter = STORY_CONFIG.chapters[STORY_CONFIG.chapters.length - 1];
+    const lastRailBtn = this.railItems[this.railItems.length - 1];
+    const lastRailLabel = lastRailBtn?.querySelector('span:last-child');
+    if (lastRailLabel && finaleChapter) {
+      lastRailLabel.textContent =
+        themeId === 'avengers'
+          ? `${finaleChapter.roman} Tower`
+          : `${finaleChapter.roman} ${finaleChapter.label}`;
+    }
 
     if (playFeedback) {
       this.closeModals();
@@ -133,8 +148,11 @@ export class UIController {
     } else {
       const finale = STORY_CONFIG.chapters[STORY_CONFIG.chapters.length - 1];
       if (finale && this.experience.activeChapterIndex === STORY_CONFIG.chapters.length - 1) {
-        this.chapterBadge.textContent = finale.badge;
-        this.chapterHeading.textContent = finale.heading;
+        const isAvengers = this.experience.themeId === 'avengers';
+        this.chapterBadge.textContent = isAvengers ? 'STARK TOWER FINALE' : finale.badge;
+        this.chapterHeading.textContent = isAvengers
+          ? 'Even Avengers Tower shines for you.'
+          : finale.heading;
       }
     }
   }
@@ -169,6 +187,12 @@ export class UIController {
 
     let cx = -100;
     let cy = -100;
+    let bx = -100;
+    let by = -100;
+    let bAngle = 0;
+    let flapPhase = 0;
+    let flutterTime = 0;
+    let hasMovedPointer = false;
     let tx = -100;
     let ty = -100;
     let rafId = null;
@@ -204,6 +228,14 @@ export class UIController {
     window.addEventListener('pointermove', (e) => {
       tx = e.clientX;
       ty = e.clientY;
+      if (!hasMovedPointer) {
+        hasMovedPointer = true;
+        cx = tx;
+        cy = ty;
+        bx = tx + 20;
+        by = ty - 20;
+        this.cursorButterfly?.classList.add('is-visible');
+      }
       if (this.cursorDot) {
         this.cursorDot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
       }
@@ -224,6 +256,7 @@ export class UIController {
 
     const tick = () => {
       rafId = null;
+      flutterTime += 0.032;
 
       const vx = tx - cx;
       const vy = ty - cy;
@@ -240,6 +273,35 @@ export class UIController {
       }
       if (this.cursorLabel) {
         this.cursorLabel.style.transform = `rotate(${-angle}rad)`;
+      }
+
+      // Organic Butterfly flight orbiting just beside the cursor
+      if (hasMovedPointer && this.cursorButterfly) {
+        const hoverOffX = 20 + Math.sin(flutterTime * 1.15) * 6;
+        const hoverOffY = -20 + Math.cos(flutterTime * 1.45) * 5;
+        const bvx = tx + hoverOffX - bx;
+        const bvy = ty + hoverOffY - by;
+        bx += bvx * 0.085;
+        by += bvy * 0.085;
+
+        const bSpeed = Math.hypot(bvx, bvy);
+        if (bSpeed > 0.6) {
+          const targetAngle = Math.atan2(bvy, bvx) + Math.PI * 0.5;
+          let diff = targetAngle - bAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          bAngle += diff * 0.14;
+        } else {
+          // Gentle perched tilt when resting
+          bAngle += (-0.28 - bAngle) * 0.05;
+        }
+
+        flapPhase += 0.075 + Math.min(bSpeed, 28) * 0.012;
+        const wingOpen = 0.3 + 0.7 * Math.abs(Math.cos(flapPhase));
+
+        this.cursorButterfly.style.transform = `translate3d(${bx}px, ${by}px, 0) rotate(${bAngle}rad)`;
+        if (this.bfWingLeft) this.bfWingLeft.style.transform = `scaleX(${wingOpen})`;
+        if (this.bfWingRight) this.bfWingRight.style.transform = `scaleX(${wingOpen})`;
       }
 
       if (ctx) {
@@ -267,7 +329,7 @@ export class UIController {
         }
       }
 
-      if (trail.length > 0 || Math.abs(vx) > 0.25 || Math.abs(vy) > 0.25) {
+      if (hasMovedPointer) {
         scheduleTick();
       }
     };
@@ -539,8 +601,12 @@ export class UIController {
 
     this.storyOverlay.style.opacity = '0';
     setTimeout(() => {
-      this.chapterBadge.textContent = chapter.badge;
-      this.chapterHeading.textContent = chapter.heading;
+      const isAvengersFinale =
+        idx === STORY_CONFIG.chapters.length - 1 && this.experience.themeId === 'avengers';
+      this.chapterBadge.textContent = isAvengersFinale ? 'STARK TOWER FINALE' : chapter.badge;
+      this.chapterHeading.textContent = isAvengersFinale
+        ? 'Even Avengers Tower shines for you.'
+        : chapter.heading;
       this.chapterPoetics.textContent = chapter.poetics;
       this.storyOverlay.style.opacity = '1';
     }, 220);

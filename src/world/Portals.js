@@ -53,45 +53,53 @@ function createSpaceGate(chapter, sharedGeos) {
 function createAvengersGate(sharedGeos) {
   const gate = new THREE.Group();
 
-  const redMetal = new THREE.MeshStandardMaterial({
-    color: '#8f141b',
-    metalness: 0.85,
-    roughness: 0.22,
+  const titaniumMat = new THREE.MeshStandardMaterial({
+    color: '#9db5d0',
+    metalness: 0.9,
+    roughness: 0.2,
   });
   const goldMetal = new THREE.MeshStandardMaterial({
     color: '#f2c166',
     metalness: 0.9,
-    roughness: 0.2,
+    roughness: 0.18,
   });
   const cyanEnergy = new THREE.MeshStandardMaterial({
     color: '#e5fbff',
     emissive: '#7be8ff',
-    emissiveIntensity: 2.2,
+    emissiveIntensity: 2.0,
     roughness: 0.1,
   });
 
   const leftWing = new THREE.Group();
   const rightWing = new THREE.Group();
 
-  // Left & Right hexagonal Stark chevron armor brackets
+  // Sleek circular Stark Quantum Flight Ring halves + armor struts
+  const leftArc = new THREE.Mesh(sharedGeos.wingArc, cyanEnergy);
+  leftArc.rotation.z = Math.PI * 0.56;
+  leftWing.add(leftArc);
+
+  const rightArc = new THREE.Mesh(sharedGeos.wingArc, cyanEnergy);
+  rightArc.rotation.z = -Math.PI * 0.44;
+  rightWing.add(rightArc);
+
   [-1, 1].forEach((side) => {
     const target = side < 0 ? leftWing : rightWing;
-    const topArm = new THREE.Mesh(sharedGeos.chevronBar, redMetal);
-    topArm.position.set(side * 3.8, 2.2, 0);
+    const topArm = new THREE.Mesh(sharedGeos.chevronBar, titaniumMat);
+    topArm.position.set(side * 3.55, 2.35, 0);
     topArm.rotation.z = side * -0.58;
     target.add(topArm);
 
-    const botArm = new THREE.Mesh(sharedGeos.chevronBar, redMetal);
-    botArm.position.set(side * 3.8, -2.2, 0);
+    const botArm = new THREE.Mesh(sharedGeos.chevronBar, titaniumMat);
+    botArm.position.set(side * 3.55, -2.35, 0);
     botArm.rotation.z = side * 0.58;
     target.add(botArm);
 
     const sidePillar = new THREE.Mesh(sharedGeos.sideStrut, goldMetal);
-    sidePillar.position.set(side * 4.95, 0, 0);
+    sidePillar.position.set(side * 4.75, 0, 0);
     target.add(sidePillar);
 
     const glowStrip = new THREE.Mesh(sharedGeos.glowEdge, cyanEnergy);
-    glowStrip.position.set(side * 4.55, 0, 0.14);
+    glowStrip.position.set(side * 4.42, 0, 0.14);
     target.add(glowStrip);
   });
 

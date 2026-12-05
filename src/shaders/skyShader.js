@@ -120,29 +120,41 @@ export function createSkyDome() {
           col += starTint2 * s2 * 0.65;
           col += vec3(0.85, 0.9, 1.0) * s3 * 0.28;
         } else if (uThemeMode < 1.5) {
-          // --- AVENGERS THEME: Endgame Stormy Battle Twilight & Stark Horizon ---
+          // --- AVENGERS THEME: Manhattan Dusk Horizon, Midnight Steel Storm Clouds & Lightning ---
           float elev = dir.y;
-          vec3 zenith = vec3(0.03, 0.04, 0.09);
-          vec3 midSky = vec3(0.14, 0.06, 0.11);
-          vec3 horizon = vec3(0.32, 0.12, 0.09);
+          vec3 zenith = vec3(0.02, 0.045, 0.11);
+          vec3 midSky = vec3(0.075, 0.13, 0.25);
+          vec3 horizon = vec3(0.46, 0.23, 0.13);
 
-          col = mix(midSky, zenith, smoothstep(0.0, 0.65, elev));
-          float horizonBand = exp(-pow((elev + 0.02) * 5.2, 2.0));
-          col = mix(col, horizon, horizonBand * 0.85);
+          col = mix(midSky, zenith, smoothstep(0.02, 0.68, elev));
+          float horizonBand = exp(-pow((elev + 0.015) * 4.8, 2.0));
+          col = mix(col, horizon, horizonBand * 0.92);
 
-          // Swirling battle storm clouds lit by orange/crimson fire & cyan arc energy
-          vec3 cloudCoord = vec3(dir.x * 2.4 + uTime * 0.012, dir.y * 4.5, dir.z * 2.4 - uTime * 0.008);
+          // Crisp city-dusk stars in upper sapphire sky
+          float upperMask = smoothstep(0.06, 0.45, elev);
+          float st1 = starLayer(dir, 130.0, 0.9925, uTime) * upperMask;
+          float st2 = starLayer(dir, 240.0, 0.9905, uTime * 0.7) * upperMask;
+          col += vec3(0.88, 0.95, 1.0) * (st1 * 1.25 + st2 * 0.55);
+
+          // Sculpted backlit dusk clouds (warm sunset amber edges + cool arc-blue depth)
+          vec3 cloudCoord = vec3(dir.x * 2.3 + uTime * 0.012, dir.y * 4.4, dir.z * 2.3 - uTime * 0.008);
           float storm1 = fbm(cloudCoord);
-          float storm2 = fbm(cloudCoord * 2.1 + vec3(2.4, 1.1, 4.2));
-          float cloudMask = smoothstep(0.36, 0.78, storm1);
+          float storm2 = fbm(cloudCoord * 2.2 + vec3(2.4, 1.1, 4.2));
+          float cloudMask = smoothstep(0.34, 0.8, storm1);
 
-          col += vec3(0.55, 0.16, 0.12) * cloudMask * (0.35 + 0.45 * horizonBand);
-          col += vec3(0.12, 0.46, 0.66) * smoothstep(0.52, 0.84, storm2) * (0.28 + 0.25 * max(elev, 0.0));
+          col += vec3(0.78, 0.34, 0.16) * cloudMask * (0.34 + 0.62 * horizonBand);
+          col += vec3(0.18, 0.56, 0.88) * smoothstep(0.46, 0.84, storm2) * (0.28 + 0.34 * max(elev, 0.0));
 
-          // Distant golden-cyan horizon flash
-          vec3 focusDir = normalize(vec3(0.15 + uMouse.x * 0.05, 0.02, -1.0));
-          float glow = pow(max(dot(dir, focusDir), 0.0), 5.0);
-          col += vec3(0.95, 0.65, 0.32) * glow * 0.28;
+          // Subtle sheet-lightning pulses deep inside distant clouds
+          float boltCell = smoothstep(0.68, 0.9, storm2);
+          float flashA = pow(max(0.0, sin(uTime * 1.9 + sin(uTime * 0.7) * 3.0)), 20.0);
+          float flashB = pow(max(0.0, cos(uTime * 2.7 + 1.4)), 24.0);
+          col += vec3(0.72, 0.94, 1.0) * boltCell * (flashA * 0.5 + flashB * 0.4);
+
+          // Warm golden-cyan Stark skyline horizon glow
+          vec3 focusDir = normalize(vec3(0.1 + uMouse.x * 0.05, 0.02, -1.0));
+          float glow = pow(max(dot(dir, focusDir), 0.0), 4.2);
+          col += mix(vec3(1.0, 0.74, 0.36), vec3(0.45, 0.92, 1.0), 0.32) * glow * 0.45;
         } else {
           // --- MAXTON HALL THEME: Royal Velvet Night, Moonlit Clouds & Candlelight Mist ---
           float elev = dir.y;

@@ -152,12 +152,12 @@ function createDigitCandle(digit, waxMat, goldMat, flameMat, sparkleTex) {
       map: sparkleTex,
       color: '#ffcf7d',
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.55,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
-  halo.scale.set(0.42, 0.42, 1);
+  halo.scale.set(0.34, 0.34, 1);
   halo.position.y = 0.53;
   group.add(halo);
 
@@ -178,48 +178,48 @@ export function createBirthdayCake(position) {
   root.add(pivot);
 
   const goldMat = new THREE.MeshPhysicalMaterial({
-    color: '#f2c879',
-    metalness: 0.9,
-    roughness: 0.18,
-    clearcoat: 0.8,
+    color: '#d8ab56',
+    metalness: 0.88,
+    roughness: 0.22,
+    clearcoat: 0.65,
   });
 
   const pearlMat = new THREE.MeshPhysicalMaterial({
-    color: '#fff8f2',
-    roughness: 0.22,
-    metalness: 0.08,
-    clearcoat: 0.9,
+    color: '#e8d8ca',
+    roughness: 0.28,
+    metalness: 0.06,
+    clearcoat: 0.5,
   });
 
   const bottomIcingMat = new THREE.MeshPhysicalMaterial({
-    color: '#f7d9d4',
-    roughness: 0.36,
-    metalness: 0.04,
-    clearcoat: 0.45,
+    color: '#dfaba4',
+    roughness: 0.55,
+    metalness: 0.02,
+    clearcoat: 0.18,
   });
 
   const topIcingMat = new THREE.MeshPhysicalMaterial({
-    color: '#fff5ec',
-    roughness: 0.34,
-    metalness: 0.04,
-    clearcoat: 0.45,
+    color: '#ebd8c8',
+    roughness: 0.5,
+    metalness: 0.02,
+    clearcoat: 0.2,
   });
 
   const glazeMat = new THREE.MeshPhysicalMaterial({
-    color: '#b82545',
-    roughness: 0.14,
-    metalness: 0.08,
-    clearcoat: 1.0,
-    emissive: '#380612',
-    emissiveIntensity: 0.25,
+    color: '#a81e3c',
+    roughness: 0.16,
+    metalness: 0.06,
+    clearcoat: 0.9,
+    emissive: '#26040b',
+    emissiveIntensity: 0.1,
   });
 
   const berryMat = new THREE.MeshPhysicalMaterial({
-    color: '#d92140',
-    roughness: 0.22,
-    clearcoat: 0.9,
-    emissive: '#420612',
-    emissiveIntensity: 0.2,
+    color: '#c41c38',
+    roughness: 0.24,
+    clearcoat: 0.75,
+    emissive: '#28040b',
+    emissiveIntensity: 0.08,
   });
 
   const bottomCutMat = new THREE.MeshStandardMaterial({
@@ -398,20 +398,20 @@ export function createBirthdayCake(position) {
 
   // --- 3. "2 0 0 3" Numeral Candles (blow out -> "00" vanishes -> "23" glides together!) ---
   const outerWaxMat = new THREE.MeshPhysicalMaterial({
-    color: '#ffe8bd',
-    emissive: '#75501a',
-    emissiveIntensity: 0.38,
-    roughness: 0.22,
-    metalness: 0.42,
-    clearcoat: 0.85,
+    color: '#f0d098',
+    emissive: '#6e4916',
+    emissiveIntensity: 0.16,
+    roughness: 0.26,
+    metalness: 0.38,
+    clearcoat: 0.65,
   });
   const zeroWaxMat = new THREE.MeshPhysicalMaterial({
-    color: '#ffe8bd',
-    emissive: '#75501a',
-    emissiveIntensity: 0.38,
-    roughness: 0.22,
-    metalness: 0.42,
-    clearcoat: 0.85,
+    color: '#f0d098',
+    emissive: '#6e4916',
+    emissiveIntensity: 0.16,
+    roughness: 0.26,
+    metalness: 0.38,
+    clearcoat: 0.65,
     transparent: true,
     opacity: 1.0,
   });
@@ -442,7 +442,7 @@ export function createBirthdayCake(position) {
     mainCakeGroup.add(d.obj.group);
   });
 
-  const candleLight = new THREE.PointLight('#ffd288', 2.8, 10, 1.5);
+  const candleLight = new THREE.PointLight('#ffd288', 1.35, 9, 1.6);
   candleLight.position.set(0, topY + 1.15, 0.2);
   pivot.add(candleLight);
 
@@ -558,9 +558,9 @@ export function createBirthdayCake(position) {
     sliceGroup.rotation.set(0, 0, 0);
     plateGroup.scale.setScalar(0.001);
     knifeGroup.visible = false;
-    candleLight.intensity = 2.8;
+    candleLight.intensity = 1.35;
     zeroWaxMat.opacity = 1.0;
-    outerWaxMat.emissiveIntensity = 0.38;
+    outerWaxMat.emissiveIntensity = 0.16;
 
     digitSpecs.forEach((d) => {
       d.obj.group.visible = true;
@@ -607,7 +607,7 @@ export function createBirthdayCake(position) {
       digitSpecs.forEach((d) => {
         const s = 0.88 + Math.sin(elapsed * 14.0 + d.phase) * 0.18;
         d.obj.flame.scale.set(1, s, 1);
-        d.obj.halo.scale.setScalar(0.42 * s);
+        d.obj.halo.scale.setScalar(0.34 * s);
       });
     }
 
@@ -619,7 +619,7 @@ export function createBirthdayCake(position) {
 
       // Stage 1 (0 -> 0.16): Blow out all 4 candles
       if (p > 0.06) {
-        candleLight.intensity = Math.max(0.8, 2.8 * (1 - (p - 0.06) * 5));
+        candleLight.intensity = Math.max(0.45, 1.35 * (1 - (p - 0.06) * 5));
         digitSpecs.forEach((d) => {
           d.obj.flame.visible = false;
           d.obj.halo.visible = false;
@@ -646,7 +646,7 @@ export function createBirthdayCake(position) {
 
         if (p >= 0.42 && !mergedBurstDone) {
           mergedBurstDone = true;
-          outerWaxMat.emissiveIntensity = 0.85;
+          outerWaxMat.emissiveIntensity = 0.42;
           igniteCelebration();
         }
       }
@@ -684,7 +684,7 @@ export function createBirthdayCake(position) {
       }
 
       if (p >= 1) {
-        outerWaxMat.emissiveIntensity = 0.48;
+        outerWaxMat.emissiveIntensity = 0.22;
         isCutting = false;
         isCutDone = true;
       }

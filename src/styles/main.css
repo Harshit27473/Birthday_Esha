@@ -11,10 +11,10 @@
 }
 
 body[data-theme='avengers'] {
-  --bg-void: #09040a;
+  --bg-void: #070d1a;
   --accent-warm: #f5c368;
   --accent-sky: #7be8ff;
-  --glass-bg: rgba(28, 13, 22, 0.54);
+  --glass-bg: rgba(14, 24, 42, 0.54);
   --glass-border: rgba(123, 232, 255, 0.34);
 }
 
@@ -165,10 +165,36 @@ body {
   opacity: 1;
 }
 
+.cursor-butterfly {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  color: var(--accent-warm);
+  filter: drop-shadow(0 0 8px rgba(255, 226, 189, 0.45));
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+  transition: opacity 0.35s ease, color 0.35s ease;
+}
+
+.cursor-butterfly.is-visible {
+  opacity: 0.92;
+}
+
+#bf-wing-left,
+#bf-wing-right {
+  transform-origin: 18px 18px;
+}
+
 @media (pointer: coarse) {
   .cursor,
   .cursor-dot,
-  .cursor-ribbon {
+  .cursor-ribbon,
+  .cursor-butterfly {
     display: none;
   }
 }
@@ -799,6 +825,11 @@ body[data-theme='maxton'] .theme-pill.is-active {
   display: flex;
   align-items: center;
   gap: 0.38rem;
+}
+
+body[data-theme='avengers'] .swatch-group,
+body[data-theme='avengers'] .studio-divider {
+  display: none;
 }
 
 .swatch-btn {

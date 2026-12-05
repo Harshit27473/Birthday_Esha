@@ -126,8 +126,8 @@ export class Experience {
     this.scene.add(this.floatingPetals.mesh);
 
     // Subtle deep-space starlight illumination
-    const ambient = new THREE.AmbientLight('#cdd9eb', 0.72);
-    this.scene.add(ambient);
+    this.ambientLight = new THREE.AmbientLight('#cdd9eb', 0.72);
+    this.scene.add(this.ambientLight);
 
     this.keyLight = new THREE.DirectionalLight('#fff0d6', 2.2);
     this.keyLight.position.set(-12, 10, 14);
@@ -188,9 +188,9 @@ export class Experience {
     this.birthdayCake.setViewportAspect(aspect);
     this.scene.add(this.birthdayCake.root);
 
-    const holoLight = new THREE.PointLight('#5ef28e', 2.8, 14, 1.4);
-    holoLight.position.copy(sanctuaryPos).add(new THREE.Vector3(0, 1.2, 5.2));
-    this.scene.add(holoLight);
+    this.holoLight = new THREE.PointLight('#5ef28e', 2.8, 14, 1.4);
+    this.holoLight.position.copy(sanctuaryPos).add(new THREE.Vector3(0, 1.2, 5.2));
+    this.scene.add(this.holoLight);
 
     this.hearts = createHeartGarden(this.curve, sanctuaryPos);
     this.hearts.setViewportAspect(aspect);
@@ -484,6 +484,18 @@ export class Experience {
 
       this.skyDome.material.uniforms.uThemeMode.value = 0.0;
       this.scene.fog.color.set('#0d0814');
+      this.scene.fog.density = 0.0042;
+
+      // Turn off nearby moon/hologram point lights and soften global light + bloom so the cake isn't blown out
+      this.moonLight.visible = false;
+      this.moonRim.visible = false;
+      this.holoLight.visible = false;
+      this.ambientLight.intensity = 0.34;
+      this.keyLight.intensity = 0.78;
+      this.rimLight.intensity = 0.55;
+      this.renderer.toneMappingExposure = 0.96;
+      this.bloomPass.strength = 0.14;
+      this.bloomPass.threshold = 0.92;
 
       this.cakeScenery.group.visible = true;
       this.birthdayCake.resetSlice();
@@ -492,6 +504,16 @@ export class Experience {
       this.cakeScenery.group.visible = false;
       this.birthdayCake.hide();
 
+      this.moonLight.visible = true;
+      this.moonRim.visible = true;
+      this.holoLight.visible = true;
+      this.ambientLight.intensity = 0.72;
+      this.keyLight.intensity = 2.2;
+      this.rimLight.intensity = 1.4;
+      this.renderer.toneMappingExposure = 1.18;
+      this.bloomPass.strength = 0.26;
+      this.bloomPass.threshold = 0.82;
+
       this.moonSanctuary.root.visible = true;
       this.hearts.group.visible = true;
       this.portals.group.visible = true;
@@ -499,6 +521,7 @@ export class Experience {
 
       const theme = THEMES[this.themeId] || THEMES.space;
       this.scene.fog.color.set(theme.fog);
+      this.scene.fog.density = this.themeId === 'avengers' ? 0.0032 : 0.0042;
       this.skyDome.material.uniforms.uThemeMode.value =
         this.themeId === 'avengers' ? 1.0 : this.themeId === 'maxton' ? 2.0 : 0.0;
       this.spaceCosmos.group.visible = this.themeId === 'space';
@@ -522,6 +545,7 @@ export class Experience {
     this.themeId = themeId;
 
     this.scene.fog.color.set(theme.fog);
+    this.scene.fog.density = themeId === 'avengers' ? 0.0032 : 0.0042;
     this.skyDome.material.uniforms.uThemeMode.value =
       themeId === 'avengers' ? 1.0 : themeId === 'maxton' ? 2.0 : 0.0;
     this.skyDome.material.uniforms.uSpaceBase.value.set(theme.spaceBase);
@@ -540,6 +564,7 @@ export class Experience {
 
     this.spaceCosmos.setPalette(theme.cloudColors, theme.planetRing, theme.meteorColor);
     this.portals.setThemeColors(theme.portalRing, theme.portalOuter, theme.portalGlow, themeId);
+    this.moonSanctuary.setCenterpieceMode(themeId === 'avengers' ? 'tower' : 'moon');
     this.moonSanctuary.setPreset(theme.moonPreset);
     this.drDoomHologram.setActive(theme.autoIronMan);
 

@@ -17,6 +17,54 @@
     <!-- Sleek Silky Ribbon & Precision Editorial Cursor (Desktop Fine Pointer) -->
     <canvas class="cursor-ribbon" id="cursor-ribbon" aria-hidden="true"></canvas>
     <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+    <div class="cursor-butterfly" id="cursor-butterfly" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+        <defs>
+          <linearGradient id="bfWingGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="currentColor" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.55" />
+          </linearGradient>
+        </defs>
+        <!-- Left Wings -->
+        <g class="bf-wing" id="bf-wing-left">
+          <path
+            d="M17.5 16.5C13.5 9.5 4.2 6.8 3.2 12.8C2.4 17.5 9.8 20.2 16.8 18.8Z"
+            fill="url(#bfWingGrad)"
+            stroke="currentColor"
+            stroke-width="0.7"
+            stroke-opacity="0.85"
+          />
+          <path
+            d="M17.2 19.2C11.4 20.4 6.5 24.8 9.2 28.4C11.5 31.4 15.8 26.8 17.4 21.2Z"
+            fill="url(#bfWingGrad)"
+            stroke="currentColor"
+            stroke-width="0.65"
+            stroke-opacity="0.8"
+          />
+        </g>
+        <!-- Right Wings -->
+        <g class="bf-wing" id="bf-wing-right">
+          <path
+            d="M18.5 16.5C22.5 9.5 31.8 6.8 32.8 12.8C33.6 17.5 26.2 20.2 19.2 18.8Z"
+            fill="url(#bfWingGrad)"
+            stroke="currentColor"
+            stroke-width="0.7"
+            stroke-opacity="0.85"
+          />
+          <path
+            d="M18.8 19.2C24.6 20.4 29.5 24.8 26.8 28.4C24.5 31.4 20.2 26.8 18.6 21.2Z"
+            fill="url(#bfWingGrad)"
+            stroke="currentColor"
+            stroke-width="0.65"
+            stroke-opacity="0.8"
+          />
+        </g>
+        <!-- Body & Antennae -->
+        <rect x="17.2" y="13.5" width="1.6" height="9.2" rx="0.8" fill="currentColor" />
+        <path d="M17.6 13.8C16.8 11.4 15.4 10.2 14.2 9.6" stroke="currentColor" stroke-width="0.65" stroke-linecap="round" />
+        <path d="M18.4 13.8C19.2 11.4 20.6 10.2 21.8 9.6" stroke="currentColor" stroke-width="0.65" stroke-linecap="round" />
+      </svg>
+    </div>
     <div class="cursor" id="cursor" aria-hidden="true">
       <div class="cursor-ring">
         <span class="cursor-label" id="cursor-label"></span>

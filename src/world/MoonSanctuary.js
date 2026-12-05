@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createHeroAvengersTower } from './HeroAvengersTower.js';
 
 const MOON_PRESETS = {
   naturalCrescent: {
@@ -401,6 +402,10 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
   moonMesh.rotation.y = 0;
   moonPivot.add(moonMesh);
 
+  // Hero 3D Avengers Tower centerpiece (replaces Moon when Avengers theme is active)
+  const heroTower = createHeroAvengersTower(photoLoader);
+  moonPivot.add(heroTower.group);
+
   // Subtle atmospheric lunar corona glow behind the Moon
   const coronaMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -580,6 +585,19 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
   let targetRotY = 0;
   let currentRotX = 0;
   let currentRotY = 0;
+  let centerpieceMode = 'moon';
+
+  function setCenterpieceMode(mode) {
+    centerpieceMode = mode === 'tower' ? 'tower' : 'moon';
+    const isTower = centerpieceMode === 'tower';
+    moonMesh.visible = !isTower;
+    coronaPlane.visible = !isTower;
+    orbitRing.visible = !isTower;
+    heroTower.group.visible = isTower;
+    shockMat.color.set(isTower ? '#7be8ff' : '#ffe6c4');
+    burstMat.color.set(isTower ? '#9eeeff' : '#ffe8cc');
+    cometGlow.material.color.set(isTower ? '#7be8ff' : '#ffd7a3');
+  }
 
   function setPreset(name) {
     const preset = MOON_PRESETS[name];
@@ -643,7 +661,7 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
   function update(elapsed, dt, isDragging) {
     if (!isDragging) {
       const idleY = Math.sin(elapsed * 0.35) * 0.14;
-      const idleX = Math.cos(elapsed * 0.28) * 0.05;
+      const idleX = centerpieceMode === 'tower' ? 0 : Math.cos(elapsed * 0.28) * 0.05;
       targetRotY += (idleY - targetRotY) * Math.min(1, dt * 0.55);
       targetRotX += (idleX - targetRotX) * Math.min(1, dt * 0.55);
     }
@@ -653,6 +671,8 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
 
     moonPivot.rotation.set(currentRotX, currentRotY, 0);
     moonPivot.position.y = Math.sin(elapsed * 0.75) * 0.08;
+
+    heroTower.update(elapsed);
 
     moonMat.uniforms.uWishBoost.value = burstEnergy;
     coronaMat.uniforms.uBoost.value = burstEnergy;
@@ -759,6 +779,7 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
 
   return {
     root,
+    setCenterpieceMode,
     setPreset,
     addDragDelta,
     triggerWishBurst,
