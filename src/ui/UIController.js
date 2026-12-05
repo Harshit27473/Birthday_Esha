@@ -44,6 +44,10 @@ export class UIController {
     this.launchIronmanBtn = document.getElementById('launch-ironman-btn');
     this.restartJourneyBtn = document.getElementById('restart-journey-btn');
     this.brandHomeBtn = document.getElementById('brand-home-btn');
+    this.cutCakeBtn = document.getElementById('cut-cake-btn');
+    this.cakeActionBar = document.getElementById('cake-action-bar');
+    this.sliceCakeNowBtn = document.getElementById('slice-cake-now-btn');
+    this.closeCakeBtn = document.getElementById('close-cake-btn');
     this.themeButtons = Array.from(document.querySelectorAll('.theme-pill'));
 
     this.memoryModal = document.getElementById('memory-modal');
@@ -116,11 +120,51 @@ export class UIController {
 
     if (playFeedback) {
       this.closeModals();
+      this.syncCakeUI(false);
       this.experience.resetToStart();
       if (this.experience.isEntered) {
         this.soundscape.playChime(themeId === 'avengers' ? 587.33 : themeId === 'maxton' ? 659.25 : 783.99, 1.4);
       }
     }
+  }
+
+  syncCakeUI(isActive) {
+    this.cutCakeBtn?.classList.toggle('is-active', isActive);
+    this.cakeActionBar?.classList.toggle('is-visible', isActive);
+    this.cakeActionBar?.setAttribute('aria-hidden', String(!isActive));
+
+    if (isActive) {
+      this.ironmanToggleBtn?.classList.remove('is-active');
+      if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = false;
+      const span = this.sliceCakeNowBtn?.querySelector('span');
+      if (span) span.textContent = '✦ Blow Candles & Cut';
+      this.chapterBadge.textContent = 'HAPPY 23RD BIRTHDAY';
+      this.chapterHeading.textContent = 'Make a Wish & Cut Your Cake';
+    } else {
+      const finale = STORY_CONFIG.chapters[STORY_CONFIG.chapters.length - 1];
+      if (finale && this.experience.activeChapterIndex === STORY_CONFIG.chapters.length - 1) {
+        this.chapterBadge.textContent = finale.badge;
+        this.chapterHeading.textContent = finale.heading;
+      }
+    }
+  }
+
+  handleCakeCut() {
+    if (!this.experience.isCakeShown()) return;
+    const span = this.sliceCakeNowBtn?.querySelector('span');
+    if (span) span.textContent = '✨ 2003 → 23...';
+    if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = true;
+
+    this.soundscape.playCakeCelebration?.();
+    this.experience.cutCake(() => {
+      if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = false;
+      if (span) span.textContent = '↺ Replay 23rd Celebration';
+      if (this.wishToast) {
+        this.wishToast.textContent = '🎂 Happy 23rd Birthday, Esha! ✨';
+        this.wishToast.classList.add('is-visible');
+        setTimeout(() => this.wishToast?.classList.remove('is-visible'), 4000);
+      }
+    });
   }
 
   initCursor() {
@@ -401,6 +445,7 @@ export class UIController {
       const active = this.experience.toggleIronMan();
       this.ironmanToggleBtn.classList.toggle('is-active', active);
       if (active) {
+        this.syncCakeUI(false);
         this.soundscape.playStarkPowerUp();
         if (this.wishToast) {
           this.wishToast.textContent = '“I love you 3000” — Dr. Doom';
@@ -412,6 +457,7 @@ export class UIController {
 
     this.launchIronmanBtn?.addEventListener('click', () => {
       this.closeModals();
+      this.syncCakeUI(false);
       this.experience.jumpToProgress(0.985);
       this.experience.setIronManActive(true);
       this.ironmanToggleBtn?.classList.add('is-active');
@@ -421,6 +467,28 @@ export class UIController {
         this.wishToast.classList.add('is-visible');
         setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3800);
       }
+    });
+
+    this.cutCakeBtn?.addEventListener('click', () => {
+      const active = this.experience.toggleCake();
+      this.syncCakeUI(active);
+      if (active) {
+        this.soundscape.playChime(659.25, 1.2);
+        if (this.wishToast) {
+          this.wishToast.textContent = 'Tap the cake or “Blow Candles & Cut” 🎂';
+          this.wishToast.classList.add('is-visible');
+          setTimeout(() => this.wishToast?.classList.remove('is-visible'), 3200);
+        }
+      }
+    });
+
+    this.sliceCakeNowBtn?.addEventListener('click', () => {
+      this.handleCakeCut();
+    });
+
+    this.closeCakeBtn?.addEventListener('click', () => {
+      this.experience.setCakeActive(false);
+      this.syncCakeUI(false);
     });
   }
 
@@ -448,9 +516,14 @@ export class UIController {
     }
 
     const isFinale = progress > 0.89;
-    this.heartStudio.classList.toggle('is-visible', isFinale);
-    this.heartStudio.setAttribute('aria-hidden', String(!isFinale));
+    const isCake = this.experience.isCakeShown();
+    const showMoonDock = isFinale && !isCake;
+    this.heartStudio.classList.toggle('is-visible', showMoonDock);
+    this.heartStudio.setAttribute('aria-hidden', String(!showMoonDock));
     this.storyOverlay.classList.toggle('is-finale-compact', isFinale);
+    const showCakeBar = isFinale && isCake;
+    this.cakeActionBar?.classList.toggle('is-visible', showCakeBar);
+    this.cakeActionBar?.setAttribute('aria-hidden', String(!showCakeBar));
   }
 
   updateChapter(idx, chapter) {

@@ -14,6 +14,7 @@ const experience = new Experience({
   onProgress: (progress, activeIdx) => ui?.updateProgress(progress, activeIdx),
   onChapterChange: (idx, chapter) => ui?.updateChapter(idx, chapter),
   onMemoryClick: (idx) => ui?.openMemoryModal(idx),
+  onCakeClick: () => ui?.handleCakeCut(),
   onHoverState: (state) => ui?.setCursorState(state),
 });
 

@@ -177,4 +177,21 @@ export class Soundscape {
       this.scheduleSfxTone(n, now + idx * 0.095, 1.8, 0.075);
     });
   }
+
+  playCakeCelebration() {
+    if (!this.enabled || !this.ctx) return;
+    // Gentle Happy Birthday melodic phrase in C major
+    const phrase = [
+      { f: 523.25, t: 0.0 },
+      { f: 523.25, t: 0.22 },
+      { f: 587.33, t: 0.44 },
+      { f: 523.25, t: 0.78 },
+      { f: 698.46, t: 1.12 },
+      { f: 659.25, t: 1.48 },
+    ];
+    const now = this.ctx.currentTime;
+    phrase.forEach((n) => {
+      this.scheduleSfxTone(n.f, now + n.t, 1.6, 0.09);
+    });
+  }
 }

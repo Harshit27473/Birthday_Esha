@@ -22,13 +22,24 @@ import { createDrDoomHologram } from './DrDoomHologram.js';
 import { createFlyingIronMan } from './FlyingIronMan.js';
 import { createRollsRoyce } from './RollsRoyce.js';
 import { createHeartGarden } from './HeartGarden.js';
+import { createBirthdayCake } from './BirthdayCake.js';
+import { createCakeScenery } from './CakeScenery.js';
 
 export class Experience {
-  constructor({ container, onProgress, onChapterChange, onMemoryClick, onHoverState, onReady }) {
+  constructor({
+    container,
+    onProgress,
+    onChapterChange,
+    onMemoryClick,
+    onCakeClick,
+    onHoverState,
+    onReady,
+  }) {
     this.container = container;
     this.onProgress = onProgress;
     this.onChapterChange = onChapterChange;
     this.onMemoryClick = onMemoryClick;
+    this.onCakeClick = onCakeClick;
     this.onHoverState = onHoverState;
     this.onReady = onReady;
 
@@ -45,6 +56,8 @@ export class Experience {
     this.prevProgress = 0;
     this.activeChapterIndex = 0;
     this.themeId = 'space';
+    this.isCakeMode = false;
+    this.cakeCamBlend = 0;
     this.isModalOpen = false;
     this.isEntered = false;
 
@@ -164,6 +177,17 @@ export class Experience {
     this.drDoomHologram.setViewportAspect(aspect);
     this.scene.add(this.drDoomHologram.root);
 
+    this.cakeStagePos = endPoint.clone().add(new THREE.Vector3(0, -0.35, -7.2));
+    this.cakeLookTarget = this.cakeStagePos.clone().add(new THREE.Vector3(0, 0.12, 0));
+    this.cakeScenery = createCakeScenery(this.cakeStagePos);
+    this.scene.add(this.cakeScenery.group);
+
+    this.birthdayCake = createBirthdayCake(
+      this.cakeStagePos.clone().add(new THREE.Vector3(0, 0.12, 0))
+    );
+    this.birthdayCake.setViewportAspect(aspect);
+    this.scene.add(this.birthdayCake.root);
+
     const holoLight = new THREE.PointLight('#5ef28e', 2.8, 14, 1.4);
     holoLight.position.copy(sanctuaryPos).add(new THREE.Vector3(0, 1.2, 5.2));
     this.scene.add(holoLight);
@@ -276,6 +300,14 @@ export class Experience {
             -(this.touchState.startY / this.height) * 2 + 1
           );
           this.raycaster.setFromCamera(ndc, this.camera);
+          if (this.birthdayCake.isShown()) {
+            const cakeHits = this.raycaster.intersectObjects(this.birthdayCake.interactiveMeshes, false);
+            if (cakeHits.length > 0 && cakeHits[0].distance < 20) {
+              this.onCakeClick?.();
+              this.touchState = null;
+              return;
+            }
+          }
           const hits = this.raycaster.intersectObjects(this.memories.interactiveMeshes, false);
           if (hits.length > 0 && hits[0].distance < 32) {
             this.onMemoryClick?.(hits[0].object.userData.memoryIndex);
@@ -310,6 +342,7 @@ export class Experience {
     this.hearts.setViewportAspect(aspect);
     this.flyingIronMan.setViewportAspect(aspect);
     this.drDoomHologram.setViewportAspect(aspect);
+    this.birthdayCake.setViewportAspect(aspect);
 
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(this.dpr);
@@ -354,6 +387,15 @@ export class Experience {
       return;
     }
 
+    if (this.birthdayCake.isShown()) {
+      this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+      const cakeHits = this.raycaster.intersectObjects(this.birthdayCake.interactiveMeshes, false);
+      if (cakeHits.length > 0 && cakeHits[0].distance < 20) {
+        this.onCakeClick?.();
+        return;
+      }
+    }
+
     if (this.hoveredMemoryIndex >= 0) {
       this.onMemoryClick?.(this.hoveredMemoryIndex);
       return;
@@ -383,6 +425,7 @@ export class Experience {
   }
 
   resetToStart() {
+    this.setCakeActive(false);
     this.targetProgress = 0;
     this.currentProgress = 0;
     this.prevProgress = 0;
@@ -408,11 +451,69 @@ export class Experience {
   }
 
   setIronManActive(active) {
+    if (active && this.isCakeMode) this.setCakeActive(false);
     this.drDoomHologram.setActive(active);
   }
 
   toggleIronMan() {
+    if (this.isCakeMode) this.setCakeActive(false);
     return this.drDoomHologram.toggle();
+  }
+
+  toggleCake() {
+    this.setCakeActive(!this.isCakeMode);
+    return this.isCakeMode;
+  }
+
+  setCakeActive(active) {
+    const next = Boolean(active);
+    if (this.isCakeMode === next) return;
+    this.isCakeMode = next;
+
+    if (next) {
+      this.drDoomHologram.setActive(false);
+      this.moonSanctuary.root.visible = false;
+      this.hearts.group.visible = false;
+      this.portals.group.visible = false;
+      this.memories.group.visible = false;
+      this.spaceCosmos.group.visible = false;
+      this.avengersWorld.group.visible = false;
+      this.maxtonWorld.group.visible = false;
+      this.flyingIronMan.root.visible = false;
+      this.rollsRoyce.root.visible = false;
+
+      this.skyDome.material.uniforms.uThemeMode.value = 0.0;
+      this.scene.fog.color.set('#0d0814');
+
+      this.cakeScenery.group.visible = true;
+      this.birthdayCake.resetSlice();
+      this.birthdayCake.show();
+    } else {
+      this.cakeScenery.group.visible = false;
+      this.birthdayCake.hide();
+
+      this.moonSanctuary.root.visible = true;
+      this.hearts.group.visible = true;
+      this.portals.group.visible = true;
+      this.memories.group.visible = true;
+
+      const theme = THEMES[this.themeId] || THEMES.space;
+      this.scene.fog.color.set(theme.fog);
+      this.skyDome.material.uniforms.uThemeMode.value =
+        this.themeId === 'avengers' ? 1.0 : this.themeId === 'maxton' ? 2.0 : 0.0;
+      this.spaceCosmos.group.visible = this.themeId === 'space';
+      this.avengersWorld.group.visible = this.themeId === 'avengers';
+      this.maxtonWorld.group.visible = this.themeId === 'maxton';
+    }
+  }
+
+  cutCake(onComplete) {
+    if (!this.isCakeMode) this.setCakeActive(true);
+    this.birthdayCake.triggerCut(onComplete);
+  }
+
+  isCakeShown() {
+    return this.isCakeMode;
   }
 
   setTheme(themeId) {
@@ -463,6 +564,12 @@ export class Experience {
     const alpha = idxA === idxB ? 0 : THREE.MathUtils.clamp((progress - chA.t) / span, 0, 1);
 
     const skyU = this.skyDome.material.uniforms;
+    if (this.isCakeMode) {
+      skyU.uNebulaA.value.set('#1a1026');
+      skyU.uNebulaB.value.set('#5e323d');
+      skyU.uGlowColor.value.set('#ffd9a8');
+      return;
+    }
     skyU.uNebulaA.value.copy(this.tmpNebAA.set(chA.nebulaA)).lerp(this.tmpNebAB.set(chB.nebulaA), alpha);
     skyU.uNebulaB.value.copy(this.tmpNebBA.set(chA.nebulaB)).lerp(this.tmpNebBB.set(chB.nebulaB), alpha);
     skyU.uGlowColor.value
@@ -509,9 +616,21 @@ export class Experience {
     const lookT = THREE.MathUtils.clamp(this.currentProgress + 0.028, 0.01, 1.0);
     const lookPos = this.curve.getPointAt(lookT);
 
+    if (this.isCakeMode && this.currentProgress < 0.85) {
+      this.setCakeActive(false);
+    }
+
+    this.cakeCamBlend += ((this.isCakeMode ? 1 : 0) - this.cakeCamBlend) * Math.min(1, dt * 4.5);
+
     if (this.currentProgress > 0.9) {
       const blend = THREE.MathUtils.smoothstep(this.currentProgress, 0.9, 0.985);
-      lookPos.lerp(this.moonSanctuary.root.position, blend);
+      const targetFocus = this.isCakeMode ? this.cakeLookTarget : this.moonSanctuary.root.position;
+      lookPos.lerp(targetFocus, blend);
+    }
+
+    if (this.cakeCamBlend > 0.002) {
+      camPos.y += 2.35 * this.cakeCamBlend;
+      camPos.z += 0.65 * this.cakeCamBlend;
     }
 
     camPos.x += this.smoothPointer.x * 0.42 + Math.sin(elapsed * 0.45) * 0.08;
@@ -563,6 +682,8 @@ export class Experience {
     this.flyingIronMan.update(elapsed, this.currentProgress, this.themeId === 'avengers');
     this.rollsRoyce.update(elapsed, this.currentProgress, scrollSpeed, this.themeId === 'maxton');
     this.drDoomHologram.update(elapsed, dt);
+    this.cakeScenery.update(elapsed);
+    this.birthdayCake.update(elapsed, dt);
     this.hearts.update(elapsed);
 
     this.onProgress?.(this.currentProgress, this.activeChapterIndex);
