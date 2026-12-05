@@ -307,6 +307,14 @@ body {
   gap: 0.12rem;
 }
 
+.brand-home-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+}
+
 .brand-names {
   font-family: var(--font-serif);
   font-size: clamp(1.1rem, 2.5vw, 1.35rem);
@@ -599,12 +607,19 @@ body[data-theme='maxton'] .theme-pill.is-active {
 }
 
 .mobile-dot {
-  width: 7px;
-  height: 7px;
+  position: relative;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.28);
   transition: transform 0.25s ease, background-color 0.25s ease;
+}
+
+.mobile-dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
 .mobile-dot.is-active {

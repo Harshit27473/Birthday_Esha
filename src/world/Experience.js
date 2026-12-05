@@ -254,7 +254,12 @@ export class Experience {
         this.touchState.lastY = t.clientY;
 
         if (this.currentProgress >= 0.89) {
-          this.moonSanctuary.addDragDelta(dx, -dy);
+          if (Math.abs(dy) > Math.abs(dx) && dy < -1.5) {
+            // Vertical downward swipe at the Moon scrolls back up the journey
+            this.nudgeProgress(dy * 0.0012);
+          } else {
+            this.moonSanctuary.addDragDelta(dx, -dy);
+          }
         } else {
           this.nudgeProgress(dy * 0.00085);
         }
@@ -375,6 +380,15 @@ export class Experience {
 
   jumpToProgress(t) {
     this.targetProgress = THREE.MathUtils.clamp(t, 0, 1);
+  }
+
+  resetToStart() {
+    this.targetProgress = 0;
+    this.currentProgress = 0;
+    this.prevProgress = 0;
+    this.isDraggingHeart = false;
+    this.updateAtmosphere(0);
+    this.onProgress?.(0, 0);
   }
 
   setEntered(val) {

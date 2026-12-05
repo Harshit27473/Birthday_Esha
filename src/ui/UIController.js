@@ -42,6 +42,8 @@ export class UIController {
     this.openLetterBtn = document.getElementById('open-letter-btn');
     this.ironmanToggleBtn = document.getElementById('ironman-toggle-btn');
     this.launchIronmanBtn = document.getElementById('launch-ironman-btn');
+    this.restartJourneyBtn = document.getElementById('restart-journey-btn');
+    this.brandHomeBtn = document.getElementById('brand-home-btn');
     this.themeButtons = Array.from(document.querySelectorAll('.theme-pill'));
 
     this.memoryModal = document.getElementById('memory-modal');
@@ -112,8 +114,12 @@ export class UIController {
       // Ignore storage errors
     }
 
-    if (playFeedback && this.experience.isEntered) {
-      this.soundscape.playChime(themeId === 'avengers' ? 587.33 : themeId === 'maxton' ? 659.25 : 783.99, 1.4);
+    if (playFeedback) {
+      this.closeModals();
+      this.experience.resetToStart();
+      if (this.experience.isEntered) {
+        this.soundscape.playChime(themeId === 'avengers' ? 587.33 : themeId === 'maxton' ? 659.25 : 783.99, 1.4);
+      }
     }
   }
 
@@ -372,6 +378,18 @@ export class UIController {
       btn.addEventListener('click', () => {
         this.applyTheme(btn.dataset.theme, true);
       });
+    });
+
+    this.restartJourneyBtn?.addEventListener('click', () => {
+      this.closeModals();
+      this.experience.jumpToProgress(0);
+      this.soundscape.playChime(523.25, 1.2);
+    });
+
+    this.brandHomeBtn?.addEventListener('click', () => {
+      this.closeModals();
+      this.experience.jumpToProgress(0);
+      this.soundscape.playChime(523.25, 1.2);
     });
 
     this.makeWishBtn.addEventListener('click', () => {
