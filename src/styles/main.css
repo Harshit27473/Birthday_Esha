@@ -241,6 +241,101 @@ body {
   min-width: 36px;
 }
 
+.password-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.72rem;
+  width: min(320px, 86vw);
+  margin: 0 auto;
+}
+
+.password-hint {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(255, 240, 222, 0.82);
+  font-style: italic;
+}
+
+.password-input-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 226, 189, 0.42);
+  background: rgba(14, 20, 34, 0.58);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.password-input-row:focus-within {
+  border-color: var(--accent-warm);
+  box-shadow: 0 0 18px rgba(255, 226, 189, 0.22);
+}
+
+.password-input-row.is-error {
+  border-color: #ff8e9e;
+  animation: passwordShake 0.38s ease;
+}
+
+@keyframes passwordShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(7px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+.entry-password-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0.75rem 0.6rem 0.75rem 1.2rem;
+  color: #fffcf7;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  text-align: center;
+  outline: none;
+  user-select: text;
+  touch-action: auto;
+}
+
+.entry-password-input::placeholder {
+  color: rgba(247, 244, 239, 0.46);
+  font-size: 0.82rem;
+}
+
+.password-eye-btn {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: rgba(255, 226, 189, 0.72);
+  padding: 0.55rem 0.95rem 0.55rem 0.35rem;
+  transition: color 0.2s ease;
+}
+
+.password-eye-btn:hover {
+  color: #fffcf7;
+}
+
+.password-error {
+  min-height: 1.15em;
+  font-size: 0.74rem;
+  color: #ffadb8;
+  letter-spacing: 0.03em;
+}
+
 .enter-btn {
   position: relative;
   display: inline-flex;

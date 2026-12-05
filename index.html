@@ -49,10 +49,37 @@
           </div>
           <span class="preloader-percent" id="preloader-percent">0%</span>
         </div>
-        <button class="enter-btn" id="enter-btn" type="button" disabled>
-          <span class="enter-btn-glow"></span>
-          <span class="enter-btn-text">Enter</span>
-        </button>
+        <form class="password-gate" id="password-gate" autocomplete="off">
+          <p class="password-hint">Hint: The password to open it is something that only you know.</p>
+          <div class="password-input-row" id="password-input-row">
+            <input
+              type="password"
+              id="entry-password-input"
+              class="entry-password-input"
+              placeholder="Enter password..."
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button
+              type="button"
+              class="password-eye-btn"
+              id="password-eye-btn"
+              aria-label="Show password"
+              title="Show / hide password"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <p class="password-error" id="password-error" aria-live="polite"></p>
+          <button class="enter-btn" id="enter-btn" type="submit" disabled>
+            <span class="enter-btn-glow"></span>
+            <span class="enter-btn-text">Enter</span>
+          </button>
+        </form>
       </div>
     </div>
 

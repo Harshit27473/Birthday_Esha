@@ -9,6 +9,11 @@ export class UIController {
     this.preloaderBar = document.getElementById('preloader-bar');
     this.preloaderPercent = document.getElementById('preloader-percent');
     this.enterBtn = document.getElementById('enter-btn');
+    this.passwordGate = document.getElementById('password-gate');
+    this.passwordInputRow = document.getElementById('password-input-row');
+    this.entryPasswordInput = document.getElementById('entry-password-input');
+    this.passwordEyeBtn = document.getElementById('password-eye-btn');
+    this.passwordError = document.getElementById('password-error');
 
     this.cursor = document.getElementById('cursor');
     this.cursorArrow = document.getElementById('cursor-arrow');
@@ -349,13 +354,49 @@ export class UIController {
   }
 
   bindUIEvents() {
-    this.enterBtn.addEventListener('click', () => {
+    this.passwordEyeBtn?.addEventListener('click', () => {
+      if (!this.entryPasswordInput) return;
+      const isHidden = this.entryPasswordInput.type === 'password';
+      this.entryPasswordInput.type = isHidden ? 'text' : 'password';
+      this.passwordEyeBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
+
+    this.entryPasswordInput?.addEventListener('input', () => {
+      this.passwordInputRow?.classList.remove('is-error');
+      if (this.passwordError) this.passwordError.textContent = '';
+    });
+
+    const unlockExperience = () => {
+      if (this.enterBtn.disabled) return;
+      const entered = (this.entryPasswordInput?.value || '').trim().toLowerCase();
+      if (entered !== 'harsha') {
+        this.passwordInputRow?.classList.remove('is-error');
+        void this.passwordInputRow?.offsetWidth;
+        this.passwordInputRow?.classList.add('is-error');
+        if (this.passwordError) {
+          this.passwordError.textContent = 'Not quite — hint: it’s you and me combined ✦';
+        }
+        this.entryPasswordInput?.focus();
+        return;
+      }
+
+      if (this.passwordError) this.passwordError.textContent = '';
+      this.entryPasswordInput?.blur();
       this.preloader.classList.add('is-hidden');
       this.experience.setEntered(true);
       const isOn = this.soundscape.enable();
       this.updateSoundButton(isOn);
       this.soundscape.playWishArpeggio();
-    });
+    };
+
+    if (this.passwordGate) {
+      this.passwordGate.addEventListener('submit', (e) => {
+        e.preventDefault();
+        unlockExperience();
+      });
+    } else {
+      this.enterBtn.addEventListener('click', unlockExperience);
+    }
 
     this.soundToggleBtn.addEventListener('click', () => {
       const isOn = this.soundscape.toggle();
