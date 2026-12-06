@@ -461,6 +461,117 @@ export function createBirthdayCake(position) {
   plateGroup.add(smallPlateRim);
   pivot.add(plateGroup);
 
+  // --- 4b. Choco Lava Cake & Brownie Platter (revealed after cutting cake!) ---
+  const dessertSurpriseGroup = new THREE.Group();
+  dessertSurpriseGroup.position.set(-1.52, -0.52, 1.48);
+  dessertSurpriseGroup.scale.setScalar(0.001);
+  dessertSurpriseGroup.visible = false;
+
+  const treatPlate = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 0.88, 0.06, 36), pearlMat);
+  dessertSurpriseGroup.add(treatPlate);
+
+  const treatPlateRim = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.022, 10, 48), goldMat);
+  treatPlateRim.rotation.x = Math.PI / 2;
+  treatPlateRim.position.y = 0.02;
+  dessertSurpriseGroup.add(treatPlateRim);
+
+  const cocoaCakeMat = new THREE.MeshStandardMaterial({
+    color: '#3a1d15',
+    roughness: 0.72,
+    metalness: 0.04,
+  });
+  const moltenLavaMat = new THREE.MeshPhysicalMaterial({
+    color: '#1b0905',
+    emissive: '#260804',
+    emissiveIntensity: 0.2,
+    roughness: 0.08,
+    metalness: 0.05,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
+  });
+  const brownieBaseMat = new THREE.MeshStandardMaterial({
+    color: '#2c140e',
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+  const walnutMat = new THREE.MeshStandardMaterial({
+    color: '#6e452b',
+    roughness: 0.75,
+  });
+  const sugarDustMat = new THREE.MeshStandardMaterial({
+    color: '#f2e9de',
+    roughness: 0.9,
+  });
+
+  // Warm Choco Lava Cake (left side of surprise platter)
+  const lavaCake = new THREE.Group();
+  lavaCake.position.set(-0.36, 0.03, 0.06);
+
+  const lavaBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.3, 24), cocoaCakeMat);
+  lavaBody.position.y = 0.15;
+  lavaCake.add(lavaBody);
+
+  const sugarRim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.02, 8, 24), sugarDustMat);
+  sugarRim.rotation.x = Math.PI / 2;
+  sugarRim.position.y = 0.3;
+  lavaCake.add(sugarRim);
+
+  const lavaPool = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.05, 20), moltenLavaMat);
+  lavaPool.position.y = 0.295;
+  lavaCake.add(lavaPool);
+
+  // Flowing molten chocolate stream oozing over the side onto the plate
+  const lavaDripCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.05, 0.295, 0.16),
+    new THREE.Vector3(0.09, 0.24, 0.29),
+    new THREE.Vector3(0.11, 0.11, 0.33),
+    new THREE.Vector3(0.12, 0.03, 0.39),
+  ]);
+  const lavaStream = new THREE.Mesh(
+    new THREE.TubeGeometry(lavaDripCurve, 14, 0.038, 8, false),
+    moltenLavaMat
+  );
+  lavaCake.add(lavaStream);
+
+  const lavaPuddle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.018, 16), moltenLavaMat);
+  lavaPuddle.position.set(0.12, 0.012, 0.39);
+  lavaCake.add(lavaPuddle);
+  dessertSurpriseGroup.add(lavaCake);
+
+  // Fudge Brownie Square (right side of surprise platter)
+  const brownie = new THREE.Group();
+  brownie.position.set(0.38, 0.03, -0.02);
+  brownie.rotation.y = 0.28;
+
+  const brownieBlock = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.19, 0.42), brownieBaseMat);
+  brownieBlock.position.y = 0.095;
+  brownie.add(brownieBlock);
+
+  // Glossy ganache drizzle lines across brownie top
+  [-0.11, 0.0, 0.11].forEach((dz) => {
+    const drizzle = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.018, 0.032), moltenLavaMat);
+    drizzle.position.set(0, 0.195, dz);
+    drizzle.rotation.y = 0.22;
+    brownie.add(drizzle);
+  });
+
+  // Crackle walnut & choco-chunk toppers
+  const chunkGeo = new THREE.OctahedronGeometry(0.042, 0);
+  [
+    [-0.1, 0.21, -0.08, walnutMat],
+    [0.12, 0.21, 0.09, walnutMat],
+    [0.02, 0.215, 0.01, moltenLavaMat],
+    [-0.08, 0.21, 0.1, moltenLavaMat],
+  ].forEach(([cx, cy, cz, mat]) => {
+    const chunk = new THREE.Mesh(chunkGeo, mat);
+    chunk.position.set(cx, cy, cz);
+    chunk.scale.set(1.1, 0.7, 1.0);
+    brownie.add(chunk);
+  });
+  dessertSurpriseGroup.add(brownie);
+
+  pivot.add(dessertSurpriseGroup);
+
   // --- 5. Sleek Silver & Gold Cake Knife (handle outward toward camera, blade inward) ---
   const knifeGroup = new THREE.Group();
   knifeGroup.visible = false;
@@ -557,6 +668,8 @@ export function createBirthdayCake(position) {
     sliceGroup.position.set(0, 0, 0);
     sliceGroup.rotation.set(0, 0, 0);
     plateGroup.scale.setScalar(0.001);
+    dessertSurpriseGroup.visible = false;
+    dessertSurpriseGroup.scale.setScalar(0.001);
     knifeGroup.visible = false;
     candleLight.intensity = 1.35;
     zeroWaxMat.opacity = 1.0;
@@ -669,7 +782,7 @@ export function createBirthdayCake(position) {
         knifeGroup.visible = false;
       }
 
-      // Stage 4 (0.68 -> 1.0): Dessert plate appears & wedge slice smoothly glides onto plate
+      // Stage 4 (0.68 -> 1.0): Dessert plate appears, wedge slice glides onto plate, & Choco Lava + Brownie pop up
       if (p > 0.68) {
         const slideP = THREE.MathUtils.smoothstep((p - 0.68) / 0.32, 0, 1);
         plateGroup.scale.setScalar(Math.max(0.001, slideP));
@@ -683,8 +796,16 @@ export function createBirthdayCake(position) {
         sliceGroup.rotation.y = slideP * 0.18;
       }
 
+      if (p > 0.78) {
+        dessertSurpriseGroup.visible = true;
+        const treatP = THREE.MathUtils.smoothstep((p - 0.78) / 0.22, 0, 1);
+        const popScale = Math.max(0.001, treatP + Math.sin(treatP * Math.PI) * 0.1);
+        dessertSurpriseGroup.scale.setScalar(popScale);
+      }
+
       if (p >= 1) {
         outerWaxMat.emissiveIntensity = 0.22;
+        dessertSurpriseGroup.scale.setScalar(1);
         isCutting = false;
         isCutDone = true;
       }

@@ -56,6 +56,7 @@ export class UIController {
     this.brandHomeBtn = document.getElementById('brand-home-btn');
     this.cutCakeBtn = document.getElementById('cut-cake-btn');
     this.cakeActionBar = document.getElementById('cake-action-bar');
+    this.cakeSurpriseNote = document.getElementById('cake-surprise-note');
     this.sliceCakeNowBtn = document.getElementById('slice-cake-now-btn');
     this.closeCakeBtn = document.getElementById('close-cake-btn');
     this.themeButtons = Array.from(document.querySelectorAll('.theme-pill'));
@@ -156,6 +157,8 @@ export class UIController {
       this.chapterBadge.textContent = 'HAPPY 23RD BIRTHDAY';
       this.chapterHeading.textContent = 'Make a Wish & Cut Your Cake';
     } else {
+      this.cakeSurpriseNote?.classList.remove('is-visible');
+      this.cakeSurpriseNote?.setAttribute('aria-hidden', 'true');
       const finale = STORY_CONFIG.chapters[STORY_CONFIG.chapters.length - 1];
       if (finale && this.experience.activeChapterIndex === STORY_CONFIG.chapters.length - 1) {
         const isAvengers = this.experience.themeId === 'avengers';
@@ -172,15 +175,16 @@ export class UIController {
     const span = this.sliceCakeNowBtn?.querySelector('span');
     if (span) span.textContent = '2003 → 23...';
     if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = true;
+    this.cakeSurpriseNote?.classList.remove('is-visible');
+    this.cakeSurpriseNote?.setAttribute('aria-hidden', 'true');
 
     this.soundscape.playCakeCelebration?.();
     this.experience.cutCake(() => {
       if (this.sliceCakeNowBtn) this.sliceCakeNowBtn.disabled = false;
       if (span) span.textContent = 'Replay';
-      if (this.wishToast) {
-        this.wishToast.textContent = 'Happy 23rd Birthday, Esha.';
-        this.wishToast.classList.add('is-visible');
-        setTimeout(() => this.wishToast?.classList.remove('is-visible'), 4000);
+      if (this.cakeSurpriseNote && this.experience.isCakeShown()) {
+        this.cakeSurpriseNote.classList.add('is-visible');
+        this.cakeSurpriseNote.setAttribute('aria-hidden', 'false');
       }
     });
   }
@@ -431,7 +435,7 @@ export class UIController {
         if (this.passwordHint) {
           this.passwordHint.textContent =
             wrongAttempts === 1
-              ? 'Hint: It’s you and me combined — Harshit + Esha .'
+              ? 'Hint: It’s you and me combined — Harshit + Esha.'
               : 'Hint: Combine Harshit + Esha — try “harsha”.';
         }
         if (this.passwordError) {

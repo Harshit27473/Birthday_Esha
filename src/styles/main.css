@@ -949,6 +949,53 @@ body[data-theme='avengers'] .studio-divider {
   pointer-events: auto;
 }
 
+.cake-surprise-note {
+  position: fixed;
+  left: 50%;
+  bottom: max(6.85rem, calc(env(safe-area-inset-bottom) + 6.2rem));
+  transform: translate(-50%, 14px) scale(0.97);
+  z-index: 23;
+  width: min(440px, 90vw);
+  padding: 0.95rem 1.25rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 226, 189, 0.28);
+  background: rgba(14, 18, 28, 0.84);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.56);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cake-surprise-note.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.cake-surprise-eyebrow {
+  font-size: 0.58rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+  margin-bottom: 0.28rem;
+}
+
+.cake-surprise-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.22rem, 2.5vw, 1.48rem);
+  color: #fffcf7;
+  line-height: 1.2;
+}
+
+.cake-surprise-body {
+  margin-top: 0.28rem;
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: rgba(247, 244, 239, 0.86);
+}
+
 .whatsapp-letter-btn {
   margin-top: 1.3rem;
   display: flex;
@@ -2063,6 +2110,10 @@ body[data-theme='avengers'] .studio-divider {
   .cake-action-bar {
     bottom: 2.05rem;
   }
+  .cake-surprise-note {
+    bottom: 5.15rem;
+    padding: 0.65rem 0.9rem;
+  }
   .wish-toast {
     top: 6.4rem;
   }
@@ -2097,6 +2148,7 @@ body[data-quality='low'] .theme-switcher,
 body[data-quality='low'] .hud-pill,
 body[data-quality='low'] .heart-studio,
 body[data-quality='low'] .cake-action-bar,
+body[data-quality='low'] .cake-surprise-note,
 body[data-quality='low'] .modal-backdrop,
 body[data-quality='low'] .wish-toast,
 body[data-quality='low'] .scroll-cue {
