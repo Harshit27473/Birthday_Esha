@@ -248,20 +248,25 @@ function createFloatingLanterns(count = 16) {
   return { group, update };
 }
 
-export function createMoonSanctuary(position, renderer, isMobile = false) {
+export function createMoonSanctuary(position, renderer, quality = 'high') {
+  const tier = quality === true ? 'medium' : quality === false ? 'high' : quality;
   const root = new THREE.Group();
   root.position.copy(position);
 
   const moonPivot = new THREE.Group();
   root.add(moonPivot);
 
-  const bakeW = isMobile ? 1024 : 1536;
-  const bakeH = isMobile ? 512 : 768;
+  const bakeW = tier === 'low' ? 512 : tier === 'medium' ? 1024 : 1536;
+  const bakeH = tier === 'low' ? 256 : tier === 'medium' ? 512 : 768;
   const lunarTarget = bakeLunarMap(renderer, bakeW, bakeH);
   const initial = MOON_PRESETS.naturalCrescent;
 
-  // High-density sphere scaled appropriately for desktop vs mobile GPUs
-  const moonGeo = new THREE.SphereGeometry(2.48, isMobile ? 88 : 128, isMobile ? 64 : 96);
+  // High-density sphere scaled appropriately for high, mid, or low-spec GPUs
+  const moonGeo = new THREE.SphereGeometry(
+    2.48,
+    tier === 'low' ? 52 : tier === 'medium' ? 80 : 128,
+    tier === 'low' ? 36 : tier === 'medium' ? 56 : 96
+  );
 
   const moonMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -454,7 +459,7 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
   root.add(orbitRing);
 
   // Rising warm birthday lanterns in the distant cosmos
-  const lanterns = createFloatingLanterns(16);
+  const lanterns = createFloatingLanterns(tier === 'low' ? 8 : tier === 'medium' ? 12 : 16);
   root.add(lanterns.group);
 
   // Expanding lunar shockwave on Birthday Wish
@@ -484,7 +489,7 @@ export function createMoonSanctuary(position, renderer, isMobile = false) {
   sCtx.fillRect(0, 0, 64, 64);
   const spriteTex = new THREE.CanvasTexture(spriteCanvas);
 
-  const burstCount = 480;
+  const burstCount = tier === 'low' ? 180 : tier === 'medium' ? 320 : 480;
   const burstPos = new Float32Array(burstCount * 3);
   const burstVel = [];
   for (let i = 0; i < burstCount; i++) {

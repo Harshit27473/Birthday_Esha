@@ -48,8 +48,14 @@ export class Experience {
     this.isMobile =
       this.width <= 820 || (navigator.maxTouchPoints > 0 && this.width <= 1024);
     this.hasFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.isPageHidden = false;
+    this.isContextLost = false;
+    this.hasWebGL = true;
+    this.qualityTier = this.detectBaseQualityTier();
+    this.dpr = this.getTierDpr(this.qualityTier);
+    this.perfSampleCount = 0;
+    this.perfFrameSum = 0;
+    this.lastStepDownTime = 0;
 
     this.targetProgress = 0;
     this.currentProgress = 0;
@@ -70,24 +76,114 @@ export class Experience {
     this.clock = new THREE.Clock();
     this.raycaster = new THREE.Raycaster();
 
-    this.initRenderer();
+    if (!this.initRenderer()) {
+      this.hasWebGL = false;
+      document.body.dataset.webglFallback = 'true';
+      document.body.dataset.quality = 'low';
+      this.bindFallbackEvents();
+      this.onReady?.(100, true);
+      return;
+    }
+
+    this.refineTierFromGPU();
+    document.body.dataset.quality = this.qualityTier;
     this.initScene();
     this.initPostProcessing();
     this.bindEvents();
     this.animate();
   }
 
-  initRenderer() {
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isMobile,
-      powerPreference: 'high-performance',
+  detectBaseQualityTier() {
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 8;
+    const saveData = Boolean(navigator.connection?.saveData);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+    if (saveData || reducedMotion || cores <= 2 || mem <= 2) {
+      return 'low';
+    }
+    if (this.isMobile || cores <= 4 || mem <= 4) {
+      return 'medium';
+    }
+    return 'high';
+  }
+
+  getTierDpr(tier) {
+    const native = window.devicePixelRatio || 1;
+    if (tier === 'low') return 1;
+    if (tier === 'medium') return Math.min(native, 1.35);
+    return Math.min(native, 2);
+  }
+
+  refineTierFromGPU() {
+    if (!this.renderer) return;
+    try {
+      const gl = this.renderer.getContext();
+      const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpuStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+      const isLowGPU =
+        maxTex <= 4096 ||
+        /swiftshader|llvmpipe|softpipe|software|mali-4|adreno\s*[234]\d|powervr|intel\(r\) hd graphics [234]/i.test(
+          gpuStr
+        );
+      if (isLowGPU && this.qualityTier !== 'low') {
+        this.qualityTier = 'low';
+        this.dpr = 1;
+        this.renderer.setPixelRatio(1);
+      }
+    } catch {
+      // Driver inspection blocked; keep hardware-based tier
+    }
+  }
+
+  stepDownQuality() {
+    if (this.qualityTier === 'low') return;
+    if (this.bloomPass && this.bloomPass.enabled) {
+      this.bloomPass.enabled = false;
+    }
+    if (this.dpr > 1) {
+      this.dpr = 1;
+      this.renderer.setPixelRatio(1);
+      this.composer?.setPixelRatio(1);
+      if (this.stardust) this.stardust.material.uniforms.uPixelRatio.value = 1;
+    }
+    this.qualityTier = 'low';
+    document.body.dataset.quality = 'low';
+  }
+
+  bindFallbackEvents() {
+    window.addEventListener('resize', () => {
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
     });
+  }
+
+  initRenderer() {
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: this.qualityTier === 'high' && !this.isMobile,
+        powerPreference: this.qualityTier === 'low' ? 'default' : 'high-performance',
+        failIfMajorPerformanceCaveat: false,
+      });
+    } catch {
+      return false;
+    }
+
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.isContextLost = true;
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.isContextLost = false;
+      this.clock.getDelta();
+    });
     this.container.appendChild(this.renderer.domElement);
+    return true;
   }
 
   getResponsiveFov(aspect) {
@@ -120,8 +216,8 @@ export class Experience {
     this.scene.add(this.spaceCosmos.group);
 
     this.floatingPetals = createFloatingPetals(
-      this.isMobile ? 140 : 260,
-      this.isMobile ? 45 : 90
+      this.qualityTier === 'low' ? 68 : this.qualityTier === 'medium' ? 140 : 260,
+      this.qualityTier === 'low' ? 24 : this.qualityTier === 'medium' ? 45 : 90
     );
     this.scene.add(this.floatingPetals.mesh);
 
@@ -137,7 +233,9 @@ export class Experience {
     this.rimLight.position.set(12, -4, -14);
     this.scene.add(this.rimLight);
 
-    this.stardust = createStardustField(this.isMobile ? 520 : 950);
+    this.stardust = createStardustField(
+      this.qualityTier === 'low' ? 280 : this.qualityTier === 'medium' ? 520 : 950
+    );
     this.scene.add(this.stardust);
 
     this.portals = createChapterPortals(this.curve, STORY_CONFIG.chapters);
@@ -161,7 +259,7 @@ export class Experience {
     this.maxtonWorld = createMaxtonWorld(this.curve, sanctuaryPos);
     this.scene.add(this.maxtonWorld.group);
 
-    this.moonSanctuary = createMoonSanctuary(sanctuaryPos, this.renderer, this.isMobile);
+    this.moonSanctuary = createMoonSanctuary(sanctuaryPos, this.renderer, this.qualityTier);
     this.scene.add(this.moonSanctuary.root);
 
     this.flyingIronMan = createFlyingIronMan(this.curve);
@@ -213,14 +311,23 @@ export class Experience {
   }
 
   initPostProcessing() {
+    if (this.qualityTier === 'low') {
+      this.composer = null;
+      this.bloomPass = null;
+      this.filmPass = null;
+      return;
+    }
+
     this.composer = new EffectComposer(this.renderer);
     this.composer.setPixelRatio(this.dpr);
     this.composer.setSize(this.width, this.height);
 
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
+    const bloomW = this.qualityTier === 'medium' ? Math.max(256, Math.floor(this.width * 0.5)) : this.width;
+    const bloomH = this.qualityTier === 'medium' ? Math.max(256, Math.floor(this.height * 0.5)) : this.height;
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(this.width, this.height),
+      new THREE.Vector2(bloomW, bloomH),
       0.26,
       0.48,
       0.82
@@ -308,7 +415,9 @@ export class Experience {
               return;
             }
           }
-          const hits = this.raycaster.intersectObjects(this.memories.interactiveMeshes, false);
+          const hits = this.raycaster
+            .intersectObjects(this.memories.interactiveMeshes, false)
+            .filter((h) => h.object.parent?.visible && this.memories.group.visible);
           if (hits.length > 0 && hits[0].distance < 32) {
             this.onMemoryClick?.(hits[0].object.userData.memoryIndex);
           }
@@ -331,7 +440,8 @@ export class Experience {
     this.height = window.innerHeight;
     this.isMobile =
       this.width <= 820 || (navigator.maxTouchPoints > 0 && this.width <= 1024);
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    if (!this.hasWebGL) return;
+    this.dpr = this.getTierDpr(this.qualityTier);
 
     const aspect = this.width / this.height;
     this.baseFov = this.getResponsiveFov(aspect);
@@ -346,8 +456,8 @@ export class Experience {
 
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(this.dpr);
-    this.composer.setSize(this.width, this.height);
-    this.composer.setPixelRatio(this.dpr);
+    this.composer?.setSize(this.width, this.height);
+    this.composer?.setPixelRatio(this.dpr);
     this.stardust.material.uniforms.uPixelRatio.value = this.dpr;
   };
 
@@ -382,7 +492,7 @@ export class Experience {
   };
 
   handlePointerDown = (e) => {
-    if (!this.isEntered || this.isModalOpen) return;
+    if (!this.hasWebGL || !this.isEntered || this.isModalOpen) return;
     if (e.target.closest('button, input, label, .modal-backdrop, .heart-studio, .chapter-rail, .hud-top')) {
       return;
     }
@@ -418,10 +528,31 @@ export class Experience {
 
   nudgeProgress(delta) {
     this.targetProgress = THREE.MathUtils.clamp(this.targetProgress + delta, 0, 1);
+    if (!this.hasWebGL) this.syncFallbackProgress();
   }
 
   jumpToProgress(t) {
     this.targetProgress = THREE.MathUtils.clamp(t, 0, 1);
+    if (!this.hasWebGL) this.syncFallbackProgress();
+  }
+
+  syncFallbackProgress() {
+    this.currentProgress = this.targetProgress;
+    const chapters = STORY_CONFIG.chapters;
+    let closestIdx = 0;
+    let bestDist = Infinity;
+    chapters.forEach((ch, i) => {
+      const d = Math.abs(this.currentProgress - ch.t);
+      if (d < bestDist) {
+        bestDist = d;
+        closestIdx = i;
+      }
+    });
+    if (closestIdx !== this.activeChapterIndex) {
+      this.activeChapterIndex = closestIdx;
+      this.onChapterChange?.(closestIdx, chapters[closestIdx]);
+    }
+    this.onProgress?.(this.currentProgress, this.activeChapterIndex);
   }
 
   resetToStart() {
@@ -430,7 +561,7 @@ export class Experience {
     this.currentProgress = 0;
     this.prevProgress = 0;
     this.isDraggingHeart = false;
-    this.updateAtmosphere(0);
+    if (this.hasWebGL) this.updateAtmosphere(0);
     this.onProgress?.(0, 0);
   }
 
@@ -443,29 +574,38 @@ export class Experience {
   }
 
   setSanctuaryPreset(preset) {
+    if (!this.hasWebGL) return;
     this.moonSanctuary.setPreset(preset);
   }
 
   triggerWishBurst(onGranted) {
+    if (!this.hasWebGL) {
+      setTimeout(() => onGranted?.(), 600);
+      return;
+    }
     this.moonSanctuary.triggerWishBurst(onGranted);
   }
 
   setIronManActive(active) {
+    if (!this.hasWebGL) return;
     if (active && this.isCakeMode) this.setCakeActive(false);
     this.drDoomHologram.setActive(active);
   }
 
   toggleIronMan() {
+    if (!this.hasWebGL) return false;
     if (this.isCakeMode) this.setCakeActive(false);
     return this.drDoomHologram.toggle();
   }
 
   toggleCake() {
+    if (!this.hasWebGL) return false;
     this.setCakeActive(!this.isCakeMode);
     return this.isCakeMode;
   }
 
   setCakeActive(active) {
+    if (!this.hasWebGL) return;
     const next = Boolean(active);
     if (this.isCakeMode === next) return;
     this.isCakeMode = next;
@@ -494,8 +634,10 @@ export class Experience {
       this.keyLight.intensity = 0.78;
       this.rimLight.intensity = 0.55;
       this.renderer.toneMappingExposure = 0.96;
-      this.bloomPass.strength = 0.14;
-      this.bloomPass.threshold = 0.92;
+      if (this.bloomPass) {
+        this.bloomPass.strength = 0.14;
+        this.bloomPass.threshold = 0.92;
+      }
 
       this.cakeScenery.group.visible = true;
       this.birthdayCake.resetSlice();
@@ -511,8 +653,10 @@ export class Experience {
       this.keyLight.intensity = 2.2;
       this.rimLight.intensity = 1.4;
       this.renderer.toneMappingExposure = 1.18;
-      this.bloomPass.strength = 0.26;
-      this.bloomPass.threshold = 0.82;
+      if (this.bloomPass) {
+        this.bloomPass.strength = 0.26;
+        this.bloomPass.threshold = 0.82;
+      }
 
       this.moonSanctuary.root.visible = true;
       this.hearts.group.visible = true;
@@ -531,6 +675,10 @@ export class Experience {
   }
 
   cutCake(onComplete) {
+    if (!this.hasWebGL) {
+      setTimeout(() => onComplete?.(), 500);
+      return;
+    }
     if (!this.isCakeMode) this.setCakeActive(true);
     this.birthdayCake.triggerCut(onComplete);
   }
@@ -543,6 +691,7 @@ export class Experience {
     const theme = THEMES[themeId];
     if (!theme) return null;
     this.themeId = themeId;
+    if (!this.hasWebGL) return theme;
 
     this.scene.fog.color.set(theme.fog);
     this.scene.fog.density = themeId === 'avengers' ? 0.0032 : 0.0042;
@@ -572,6 +721,7 @@ export class Experience {
   }
 
   applyCustomPhoto(index, dataUrl) {
+    if (!this.hasWebGL) return;
     this.memories.applyCustomPhoto(index, dataUrl);
   }
 
@@ -626,10 +776,26 @@ export class Experience {
 
   animate = () => {
     requestAnimationFrame(this.animate);
-    if (this.isPageHidden) return;
+    if (this.isPageHidden || this.isContextLost || !this.hasWebGL) return;
 
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = this.clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
     const elapsed = this.clock.elapsedTime;
+
+    // Live FPS guard: automatically step down bloom & DPR on struggling hardware
+    if (this.isEntered && this.qualityTier !== 'low' && elapsed - this.lastStepDownTime > 4) {
+      this.perfFrameSum += rawDt;
+      this.perfSampleCount += 1;
+      if (this.perfSampleCount >= 45) {
+        const avgDt = this.perfFrameSum / this.perfSampleCount;
+        this.perfSampleCount = 0;
+        this.perfFrameSum = 0;
+        if (avgDt > 0.045) {
+          this.lastStepDownTime = elapsed;
+          this.stepDownQuality();
+        }
+      }
+    }
 
     this.prevProgress = this.currentProgress;
     this.currentProgress += (this.targetProgress - this.currentProgress) * 0.055;
@@ -687,7 +853,9 @@ export class Experience {
     let nextHovered = -1;
     if (this.hasFinePointer && this.isEntered && !this.isModalOpen && !this.isDraggingHeart) {
       this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-      const hits = this.raycaster.intersectObjects(this.memories.interactiveMeshes, false);
+      const hits = this.raycaster
+        .intersectObjects(this.memories.interactiveMeshes, false)
+        .filter((h) => h.object.parent?.visible && this.memories.group.visible);
       if (hits.length > 0 && hits[0].distance < 28) {
         nextHovered = hits[0].object.userData.memoryIndex;
       }
@@ -702,7 +870,7 @@ export class Experience {
       }
     }
 
-    this.memories.update(elapsed, this.hoveredMemoryIndex, this.smoothPointer);
+    this.memories.update(elapsed, this.hoveredMemoryIndex, this.smoothPointer, this.currentProgress);
     this.moonSanctuary.update(elapsed, dt, this.isDraggingHeart);
     this.flyingIronMan.update(elapsed, this.currentProgress, this.themeId === 'avengers');
     this.rollsRoyce.update(elapsed, this.currentProgress, scrollSpeed, this.themeId === 'maxton');
@@ -713,7 +881,11 @@ export class Experience {
 
     this.onProgress?.(this.currentProgress, this.activeChapterIndex);
 
-    this.filmPass.uniforms.uTime.value = elapsed;
-    this.composer.render();
+    if (this.composer) {
+      this.filmPass.uniforms.uTime.value = elapsed;
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 }

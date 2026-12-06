@@ -46,6 +46,7 @@ export class UIController {
 
     this.soundToggleBtn = document.getElementById('sound-toggle-btn');
     this.soundLabel = document.getElementById('sound-label');
+    this.bookShortcutBtn = document.getElementById('book-shortcut-btn');
     this.letterShortcutBtn = document.getElementById('letter-shortcut-btn');
     this.openLetterBtn = document.getElementById('open-letter-btn');
     this.ironmanToggleBtn = document.getElementById('ironman-toggle-btn');
@@ -59,14 +60,20 @@ export class UIController {
     this.themeButtons = Array.from(document.querySelectorAll('.theme-pill'));
 
     this.memoryModal = document.getElementById('memory-modal');
+    this.bookSpread = document.getElementById('book-spread');
+    this.bookCoverFlap = document.getElementById('book-cover-flap');
+    this.bookCastShadow = document.getElementById('book-cast-shadow');
     this.bookFlipSheet = document.getElementById('book-flip-sheet');
     this.bookSheetFront = document.getElementById('book-sheet-front');
     this.bookSheetBack = document.getElementById('book-sheet-back');
+    this.bookPageLeft = document.getElementById('book-page-left');
+    this.bookPageRight = document.getElementById('book-page-right');
     this.memoryClose = document.getElementById('memory-close');
-    this.memoryImg = document.getElementById('memory-img');
-    this.memoryDate = document.getElementById('memory-date');
-    this.memoryTitle = document.getElementById('memory-title');
-    this.memoryNote = document.getElementById('memory-note');
+    this.memoryImgLeft = document.getElementById('memory-img-left');
+    this.memoryImgRight = document.getElementById('memory-img-right');
+    this.rightPhotoFrame = document.getElementById('right-photo-frame');
+    this.bookDedication = document.getElementById('book-dedication');
+    this.memoryDots = document.getElementById('memory-dots');
     this.memoryIndexLabel = document.getElementById('memory-index');
     this.memoryPrev = document.getElementById('memory-prev');
     this.memoryNext = document.getElementById('memory-next');
@@ -78,11 +85,13 @@ export class UIController {
     this.letterSignature = document.getElementById('letter-signature');
 
     this.currentMemoryIndex = 0;
+    this.spreadDots = [];
     this.railItems = [];
     this.mobileDotItems = [];
 
     this.initCursor();
     this.initChapterRail();
+    this.initPhotoBookDots();
     this.initLetterContent();
     this.initWishOptions();
     this.initWhatsAppLinks();
@@ -446,6 +455,7 @@ export class UIController {
       this.updateSoundButton(isOn);
     });
 
+    this.bookShortcutBtn?.addEventListener('click', () => this.openMemoryModal(0));
     this.letterShortcutBtn.addEventListener('click', () => this.openLetterModal());
     this.openLetterBtn.addEventListener('click', () => this.openLetterModal());
 
@@ -454,6 +464,35 @@ export class UIController {
 
     this.memoryPrev.addEventListener('click', () => this.stepMemory(-1));
     this.memoryNext.addEventListener('click', () => this.stepMemory(1));
+    this.bookPageLeft?.addEventListener('click', (e) => {
+      if (window.innerWidth <= 820) {
+        const rect = this.bookPageLeft.getBoundingClientRect();
+        this.stepMemory(e.clientX - rect.left < rect.width * 0.32 ? -1 : 1);
+      } else {
+        this.stepMemory(-1);
+      }
+    });
+    this.bookPageRight?.addEventListener('click', () => this.stepMemory(1));
+
+    let bookSwipeStartX = 0;
+    this.bookSpread?.addEventListener(
+      'touchstart',
+      (e) => {
+        bookSwipeStartX = e.changedTouches[0]?.clientX ?? 0;
+      },
+      { passive: true }
+    );
+    this.bookSpread?.addEventListener(
+      'touchend',
+      (e) => {
+        const endX = e.changedTouches[0]?.clientX ?? bookSwipeStartX;
+        const dx = endX - bookSwipeStartX;
+        if (Math.abs(dx) > 42) {
+          this.stepMemory(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true }
+    );
 
     [this.memoryModal, this.letterModal, this.wishModal].forEach((modal) => {
       modal.addEventListener('click', (e) => {
@@ -476,6 +515,10 @@ export class UIController {
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.closeModals();
+      if (this.memoryModal?.classList.contains('is-open')) {
+        if (e.key === 'ArrowRight') this.stepMemory(1);
+        if (e.key === 'ArrowLeft') this.stepMemory(-1);
+      }
     });
 
     document.querySelectorAll('.swatch-btn').forEach((btn) => {
@@ -616,118 +659,227 @@ export class UIController {
     }
   }
 
-  openMemoryModal(index) {
-    this.currentMemoryIndex = index;
-    const mem = STORY_CONFIG.memories[index];
-    if (!mem) return;
-
-    this.memoryDate.textContent = mem.date;
-    this.memoryTitle.textContent = mem.title;
-    this.memoryNote.textContent = mem.note;
-    this.memoryIndexLabel.textContent = `${index + 1} / ${STORY_CONFIG.memories.length}`;
-    this.memoryImg.src = mem.customDataUrl || (mem.hasRealPhoto ? mem.src : mem.fallbackDataUrl);
-    this.memoryImg.alt = mem.title;
-
-    this.memoryModal.classList.add('is-open');
-    this.memoryModal.setAttribute('aria-hidden', 'false');
-    this.experience.setModalOpen(true);
-    this.soundscape.playChime(659.25, 1.2);
-  }
-
-  renderSheetMetaHTML(mem, index, total) {
-    return `
-      <div class="book-sheet-meta">
-        <span class="memory-date">${mem.date}</span>
-        <h3 class="memory-title">${mem.title}</h3>
-        <p class="memory-note">${mem.note}</p>
-        <div class="memory-nav-row">
-          <span class="nav-mini-btn">&larr; Prev</span>
-          <span class="memory-index">${index + 1} / ${total}</span>
-          <span class="nav-mini-btn">Next &rarr;</span>
-        </div>
-      </div>
-    `;
+  initPhotoBookDots() {
+    if (!this.memoryDots) return;
+    this.memoryDots.innerHTML = '';
+    const spreadCount = Math.ceil(STORY_CONFIG.memories.length / 2);
+    this.spreadDots = [];
+    for (let s = 0; s < spreadCount; s++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'book-dot-btn';
+      dot.setAttribute('aria-label', `Spread ${s + 1}`);
+      dot.addEventListener('click', () => {
+        if (this.isFlippingPage) return;
+        this.openMemoryModal(s * 2);
+      });
+      this.memoryDots.appendChild(dot);
+      this.spreadDots.push(dot);
+    }
   }
 
   getMemorySrc(mem) {
     return mem.customDataUrl || (mem.hasRealPhoto ? mem.src : mem.fallbackDataUrl);
   }
 
-  stepMemory(dir) {
-    if (this.isFlippingPage) return;
-    const total = STORY_CONFIG.memories.length;
-    const prevIdx = this.currentMemoryIndex;
-    const nextIdx = (prevIdx + dir + total) % total;
-    const currentMem = STORY_CONFIG.memories[prevIdx];
-    const nextMem = STORY_CONFIG.memories[nextIdx];
-    if (!currentMem || !nextMem) return;
-
-    const isMobile = window.innerWidth <= 820;
-    if (!this.bookFlipSheet || !this.bookSheetFront || !this.bookSheetBack || isMobile) {
-      this.memoryImg.style.opacity = '0.25';
-      this.openMemoryModal(nextIdx);
-      requestAnimationFrame(() => {
-        this.memoryImg.style.transition = 'opacity 0.35s ease';
-        this.memoryImg.style.opacity = '1';
-      });
+  fillBookSide(side, mem) {
+    if (side === 'left') {
+      if (!mem) return;
+      this.memoryImgLeft.src = this.getMemorySrc(mem);
       return;
     }
 
-    this.isFlippingPage = true;
-    const currentSrc = this.getMemorySrc(currentMem);
-    const nextSrc = this.getMemorySrc(nextMem);
+    if (mem) {
+      this.rightPhotoFrame.style.display = '';
+      this.bookDedication?.classList.remove('is-visible');
+      this.memoryImgRight.src = this.getMemorySrc(mem);
+    } else {
+      this.rightPhotoFrame.style.display = 'none';
+      this.bookDedication?.classList.add('is-visible');
+    }
+  }
 
-    // Preload next photo before starting flip so the back face is crisp immediately
-    const preloader = new Image();
-    preloader.src = nextSrc;
+  renderBookSpread(focusIdx) {
+    const memories = STORY_CONFIG.memories;
+    const total = memories.length;
+    const isMobile = window.innerWidth <= 820;
+
+    if (isMobile) {
+      const mem = memories[focusIdx];
+      if (!mem) return;
+      this.fillBookSide('left', mem);
+      this.bookPageLeft?.classList.add('is-selected-page');
+      this.bookPageRight?.classList.remove('is-selected-page');
+      this.memoryIndexLabel.textContent = `${focusIdx + 1} / ${total}`;
+    } else {
+      const leftIdx = focusIdx - (focusIdx % 2);
+      const rightIdx = leftIdx + 1;
+      const leftMem = memories[leftIdx];
+      const rightMem = rightIdx < total ? memories[rightIdx] : null;
+
+      this.fillBookSide('left', leftMem);
+      this.fillBookSide('right', rightMem);
+      this.memoryIndexLabel.textContent = rightMem
+        ? `${leftIdx + 1}–${rightIdx + 1} / ${total}`
+        : `${leftIdx + 1} / ${total}`;
+
+      this.bookPageLeft?.classList.toggle('is-selected-page', focusIdx === leftIdx);
+      this.bookPageRight?.classList.toggle('is-selected-page', focusIdx === rightIdx);
+
+      const activeSpread = Math.floor(leftIdx / 2);
+      this.spreadDots.forEach((dot, i) => dot.classList.toggle('is-active', i === activeSpread));
+    }
+  }
+
+  openMemoryModal(index) {
+    if (!STORY_CONFIG.memories[index]) return;
+    this.currentMemoryIndex = index;
+    this.isFlippingPage = false;
+    this.bookFlipSheet?.classList.remove('is-flipping-next', 'is-flipping-prev');
+    this.bookCastShadow?.classList.remove('is-active');
+    this.renderBookSpread(index);
+
+    this.memoryModal.classList.add('is-open');
+    this.memoryModal.setAttribute('aria-hidden', 'false');
+    this.experience.setModalOpen(true);
+
+    if (this.bookCoverFlap) {
+      this.bookCoverFlap.classList.remove('is-opening');
+      void this.bookCoverFlap.offsetWidth;
+      this.bookCoverFlap.classList.add('is-opening');
+      const endOpen = () => {
+        this.bookCoverFlap?.classList.remove('is-opening');
+      };
+      this.bookCoverFlap.addEventListener('animationend', endOpen, { once: true });
+      setTimeout(endOpen, 920);
+    }
+
+    this.soundscape.playPageTurn?.(1);
+    this.soundscape.playChime(659.25, 1.1);
+  }
+
+  renderSheetPhotoHTML(mem) {
+    if (!mem) {
+      return `
+        <div class="book-endpaper is-visible">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M12 20.5s-7-4.6-9.2-8.7C1.1 8.5 3.1 4.5 6.8 4.5c2 0 3.7 1.1 5.2 3 1.5-1.9 3.2-3 5.2-3 3.7 0 5.7 4 4 7.3C19 15.9 12 20.5 12 20.5z" />
+          </svg>
+        </div>
+      `;
+    }
+    return `
+      <div class="photo-print-frame">
+        <img src="${this.getMemorySrc(mem)}" alt="Memory photo" />
+      </div>
+    `;
+  }
+
+  stepMemory(dir) {
+    if (this.isFlippingPage) return;
+    const memories = STORY_CONFIG.memories;
+    const total = memories.length;
+    const isMobile = window.innerWidth <= 820;
+
+    if (!this.bookFlipSheet || !this.bookSheetFront || !this.bookSheetBack) {
+      const nextIdx = (this.currentMemoryIndex + dir + total) % total;
+      this.currentMemoryIndex = nextIdx;
+      this.renderBookSpread(nextIdx);
+      return;
+    }
+
+    let nextFocusIdx;
+    let toPreload;
+
+    if (isMobile) {
+      nextFocusIdx = (this.currentMemoryIndex + dir + total) % total;
+      toPreload = [memories[nextFocusIdx]];
+    } else {
+      const curLeft = this.currentMemoryIndex - (this.currentMemoryIndex % 2);
+      const maxSpreadLeft = total - (total % 2 === 0 ? 2 : 1);
+      let nextLeft = curLeft + dir * 2;
+      if (nextLeft > maxSpreadLeft) nextLeft = 0;
+      if (nextLeft < 0) nextLeft = maxSpreadLeft;
+      nextFocusIdx = nextLeft;
+      toPreload = [memories[nextLeft], nextLeft + 1 < total ? memories[nextLeft + 1] : null].filter(Boolean);
+    }
+
+    this.isFlippingPage = true;
+    let loaded = 0;
+    let started = false;
 
     const startTurn = () => {
-      if (dir > 0) {
-        // Flip right page -> left page: Front = current text, Back = next photo
-        this.bookSheetFront.innerHTML = this.renderSheetMetaHTML(currentMem, prevIdx, total);
-        this.bookSheetBack.innerHTML = `<img class="book-sheet-photo" src="${nextSrc}" alt="" />`;
+      if (started) return;
+      started = true;
 
-        // Reveal next text underneath right away while left keeps current photo until landing
-        this.memoryDate.textContent = nextMem.date;
-        this.memoryTitle.textContent = nextMem.title;
-        this.memoryNote.textContent = nextMem.note;
-        this.memoryIndexLabel.textContent = `${nextIdx + 1} / ${total}`;
+      if (isMobile) {
+        const curMem = memories[this.currentMemoryIndex];
+        const nextMem = memories[nextFocusIdx];
+        if (dir > 0) {
+          this.bookSheetFront.innerHTML = this.renderSheetPhotoHTML(curMem);
+          this.bookSheetBack.innerHTML = this.renderSheetPhotoHTML(null);
+          this.fillBookSide('left', nextMem);
+        } else {
+          this.bookSheetFront.innerHTML = this.renderSheetPhotoHTML(nextMem);
+          this.bookSheetBack.innerHTML = this.renderSheetPhotoHTML(null);
+        }
       } else {
-        // Flip left page -> right page: Front = current photo, Back = previous text
-        this.bookSheetFront.innerHTML = `<img class="book-sheet-photo" src="${currentSrc}" alt="" />`;
-        this.bookSheetBack.innerHTML = this.renderSheetMetaHTML(nextMem, nextIdx, total);
+        const curLeft = this.currentMemoryIndex - (this.currentMemoryIndex % 2);
+        const outgoingRight = curLeft + 1 < total ? memories[curLeft + 1] : null;
+        const outgoingLeft = memories[curLeft];
+        const incomingLeft = memories[nextFocusIdx];
+        const incomingRight = nextFocusIdx + 1 < total ? memories[nextFocusIdx + 1] : null;
 
-        // Reveal previous photo underneath on left while right keeps current text until landing
-        this.memoryImg.src = nextSrc;
-        this.memoryImg.alt = nextMem.title;
+        if (dir > 0) {
+          this.bookSheetFront.innerHTML = this.renderSheetPhotoHTML(outgoingRight);
+          this.bookSheetBack.innerHTML = this.renderSheetPhotoHTML(incomingLeft);
+          this.fillBookSide('right', incomingRight);
+        } else {
+          this.bookSheetFront.innerHTML = this.renderSheetPhotoHTML(outgoingLeft);
+          this.bookSheetBack.innerHTML = this.renderSheetPhotoHTML(incomingRight);
+          this.fillBookSide('left', incomingLeft);
+        }
       }
 
       const animClass = dir > 0 ? 'is-flipping-next' : 'is-flipping-prev';
       this.bookFlipSheet.classList.remove('is-flipping-next', 'is-flipping-prev');
       void this.bookFlipSheet.offsetWidth;
       this.bookFlipSheet.classList.add(animClass);
+      this.bookCastShadow?.classList.add('is-active');
       this.soundscape.playPageTurn?.(dir);
 
-      setTimeout(() => {
-        this.currentMemoryIndex = nextIdx;
-        this.memoryDate.textContent = nextMem.date;
-        this.memoryTitle.textContent = nextMem.title;
-        this.memoryNote.textContent = nextMem.note;
-        this.memoryIndexLabel.textContent = `${nextIdx + 1} / ${total}`;
-        this.memoryImg.src = nextSrc;
-        this.memoryImg.alt = nextMem.title;
-
+      const finish = () => {
+        this.bookFlipSheet.removeEventListener('animationend', finish);
+        clearTimeout(fallbackTimer);
+        this.currentMemoryIndex = nextFocusIdx;
+        this.renderBookSpread(nextFocusIdx);
         this.bookFlipSheet.classList.remove('is-flipping-next', 'is-flipping-prev');
+        this.bookCastShadow?.classList.remove('is-active');
         this.isFlippingPage = false;
-      }, 720);
+      };
+      this.bookFlipSheet.addEventListener('animationend', finish, { once: true });
+      const fallbackTimer = setTimeout(finish, 840);
     };
 
-    if (preloader.complete) {
+    if (toPreload.length === 0) {
       startTurn();
-    } else {
-      preloader.onload = startTurn;
-      preloader.onerror = startTurn;
+      return;
     }
+
+    toPreload.forEach((m) => {
+      const img = new Image();
+      let resolved = false;
+      const doneOne = () => {
+        if (resolved) return;
+        resolved = true;
+        loaded += 1;
+        if (loaded >= toPreload.length) startTurn();
+      };
+      img.onload = doneOne;
+      img.onerror = doneOne;
+      img.src = this.getMemorySrc(m);
+      if (img.complete) doneOne();
+    });
   }
 
   initWishOptions() {
@@ -783,6 +935,10 @@ export class UIController {
   }
 
   closeModals() {
+    this.isFlippingPage = false;
+    this.bookCoverFlap?.classList.remove('is-opening');
+    this.bookFlipSheet?.classList.remove('is-flipping-next', 'is-flipping-prev');
+    this.bookCastShadow?.classList.remove('is-active');
     [this.memoryModal, this.letterModal, this.wishModal].forEach((m) => {
       if (!m) return;
       m.classList.remove('is-open');

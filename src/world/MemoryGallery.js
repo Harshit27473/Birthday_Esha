@@ -71,20 +71,10 @@ function makeArtisticArtworkTexture(memory, index) {
   ctx.bezierCurveTo(cx + 54, cy - 86, cx + 58, cy - 12, cx, cy);
   ctx.stroke();
 
-  // Fine editorial inner hairline frame
+  // Fine editorial inner hairline frame (pure visual placeholder without text overlay)
   ctx.strokeStyle = 'rgba(255, 240, 220, 0.22)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(32, 32, width - 64, height - 64);
-
-  // Subtle embossed chapter numeral & memory title at bottom
-  ctx.fillStyle = 'rgba(255, 246, 240, 0.9)';
-  ctx.textAlign = 'center';
-  ctx.font = 'italic 400 38px Georgia, serif';
-  ctx.fillText(memory.title, width / 2, height * 0.84, width - 100);
-
-  ctx.fillStyle = 'rgba(255, 230, 210, 0.72)';
-  ctx.font = '500 17px sans-serif';
-  ctx.fillText(memory.date.toUpperCase(), width / 2, height * 0.89);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -126,6 +116,7 @@ function createPhotoShaderMaterial(texture) {
       uMap: { value: texture },
       uHover: { value: 0 },
       uTime: { value: 0 },
+      uFade: { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -138,6 +129,7 @@ function createPhotoShaderMaterial(texture) {
       uniform sampler2D uMap;
       uniform float uHover;
       uniform float uTime;
+      uniform float uFade;
       varying vec2 vUv;
 
       float roundedBoxSDF(vec2 p, vec2 b, float r) {
@@ -149,7 +141,7 @@ function createPhotoShaderMaterial(texture) {
         vec2 centered = vUv - 0.5;
         float dist = roundedBoxSDF(centered, vec2(0.492), 0.055);
         float mask = 1.0 - smoothstep(-0.008, 0.008, dist);
-        if (mask < 0.01) discard;
+        if (mask < 0.01 || uFade < 0.02) discard;
 
         vec4 tex = texture2D(uMap, vUv);
 
@@ -157,7 +149,7 @@ function createPhotoShaderMaterial(texture) {
         float sheen = exp(-pow((vUv.x + vUv.y - 1.0) * 3.0, 2.0)) * (uHover * 0.08);
         vec3 col = tex.rgb * (0.98 + uHover * 0.08) + vec3(1.0, 0.96, 0.9) * sheen;
 
-        gl_FragColor = vec4(col, mask * 0.99);
+        gl_FragColor = vec4(col, mask * 0.99 * uFade);
       }
     `,
   });
@@ -203,7 +195,7 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
     cardGroup.lookAt(basePos.clone().addScaledVector(tangent, -6));
     cardGroup.rotateY(mem.rotY);
 
-    const cardHeight = mem.aspect > 1.05 ? 1.95 : 2.38;
+    const cardHeight = mem.aspect > 1.05 ? 1.72 : 2.08;
     const cardWidth = cardHeight * mem.aspect;
 
     const artwork = makeArtisticArtworkTexture(mem, idx);
@@ -219,15 +211,16 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
     cardGroup.add(photoMesh);
     interactiveMeshes.push(photoMesh);
 
-    // Sculpted beveled glass monolith backing
-    const slabGeo = createRoundedSlabGeometry(cardWidth + 0.24, cardHeight + 0.24, 0.15, 0.08);
-    const slabMesh = new THREE.Mesh(slabGeo, glassSlabMat);
+    // Sculpted beveled glass monolith backing (per-card material opacity for smooth window fade)
+    const cardSlabMat = glassSlabMat.clone();
+    const slabGeo = createRoundedSlabGeometry(cardWidth + 0.22, cardHeight + 0.22, 0.14, 0.075);
+    const slabMesh = new THREE.Mesh(slabGeo, cardSlabMat);
     slabMesh.position.z = -0.01;
     cardGroup.add(slabMesh);
 
     // Subtle pearl/gold floating pin above frame
-    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), goldRimMat);
-    pin.position.set(0, cardHeight * 0.5 + 0.24, 0.02);
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), goldRimMat);
+    pin.position.set(0, cardHeight * 0.5 + 0.22, 0.02);
     cardGroup.add(pin);
 
     group.add(cardGroup);
@@ -235,7 +228,10 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
     cards.push({
       group: cardGroup,
       photoMat,
+      slabMat: cardSlabMat,
+      pin,
       artworkTex: artwork.texture,
+      t: mem.t,
       basePos: basePos.clone(),
       right: right.clone(),
       up: up.clone(),
@@ -283,7 +279,7 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
 
   function setViewportAspect(aspect) {
     const isPortrait = aspect < 0.95;
-    const lateralScale = isPortrait ? THREE.MathUtils.clamp(aspect * 1.02, 0.44, 0.88) : 1.0;
+    const lateralScale = isPortrait ? THREE.MathUtils.clamp(aspect * 1.02, 0.44, 0.88) : 1.12;
     const cardScale = isPortrait ? 0.82 : 1.0;
 
     cards.forEach((card) => {
@@ -298,22 +294,34 @@ export function createMemoryGallery(curve, memories, onAssetReady) {
     });
   }
 
-  function update(elapsed, hoveredIndex, pointerNDC) {
+  function update(elapsed, hoveredIndex, pointerNDC, currentProgress = 0) {
     cards.forEach((card, idx) => {
+      // Only show a gentle 2-3 card corridor window ahead so photos never crowd the view
+      const deltaT = card.t - currentProgress;
+      const fadeIn = THREE.MathUtils.smoothstep(deltaT, -0.025, 0.005);
+      const fadeOut = 1.0 - THREE.MathUtils.smoothstep(deltaT, 0.085, 0.145);
+      const visibility = fadeIn * fadeOut;
+
+      card.group.visible = visibility > 0.02;
+      if (!card.group.visible) return;
+
       const isHovered = hoveredIndex === idx;
       card.hoverAmount += ((isHovered ? 1 : 0) - card.hoverAmount) * 0.12;
 
       card.photoMat.uniforms.uTime.value = elapsed;
       card.photoMat.uniforms.uHover.value = card.hoverAmount;
+      card.photoMat.uniforms.uFade.value = visibility;
+      card.slabMat.opacity = visibility * 0.78;
+      card.pin.visible = visibility > 0.35;
 
-      card.group.position.y = card.baseY + Math.sin(elapsed * 0.8 + card.phase) * 0.14;
+      card.group.position.y = card.baseY + Math.sin(elapsed * 0.8 + card.phase) * 0.12;
 
       const targetRotY = card.baseRotY + card.hoverAmount * pointerNDC.x * 0.18;
       const targetRotX = card.baseRotX - card.hoverAmount * pointerNDC.y * 0.12;
       card.group.rotation.y += (targetRotY - card.group.rotation.y) * 0.1;
       card.group.rotation.x += (targetRotX - card.group.rotation.x) * 0.1;
 
-      const scale = card.baseScale * (1.0 + card.hoverAmount * 0.075);
+      const scale = card.baseScale * (0.94 + visibility * 0.06 + card.hoverAmount * 0.075);
       card.group.scale.setScalar(scale);
     });
   }

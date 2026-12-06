@@ -132,6 +132,10 @@
           <button class="theme-pill" data-theme="avengers" type="button">Avengers</button>
           <button class="theme-pill" data-theme="maxton" type="button">Maxton Hall</button>
         </div>
+        <button class="hud-pill" id="book-shortcut-btn" type="button" title="Open Memory Book">
+          <span class="pill-dot"></span>
+          <span>Photos</span>
+        </button>
         <button class="hud-pill" id="letter-shortcut-btn" type="button" title="Read letter">
           <span class="pill-dot"></span>
           <span>Letter</span>
@@ -252,25 +256,59 @@
       </a>
     </section>
 
-    <!-- Memory Book Lightbox Modal -->
+    <!-- 4-Year Memories Photo Book Modal -->
     <div class="modal-backdrop" id="memory-modal" role="dialog" aria-modal="true" aria-hidden="true">
       <div class="glass-card memory-dialog" id="memory-dialog">
-        <div class="book-spine" aria-hidden="true"></div>
-        <div class="book-flip-sheet" id="book-flip-sheet" aria-hidden="true">
-          <div class="book-sheet-face book-sheet-front" id="book-sheet-front"></div>
-          <div class="book-sheet-face book-sheet-back" id="book-sheet-back"></div>
+        <div class="book-header">
+          <span class="book-heading">4 Years Together</span>
+          <button class="modal-close" id="memory-close" type="button" aria-label="Close memory book">&times;</button>
         </div>
-        <button class="modal-close" id="memory-close" type="button" aria-label="Close memory">&times;</button>
-        <div class="memory-visual-wrap">
-          <img id="memory-img" alt="" />
+
+        <div class="book-spread" id="book-spread">
+          <div class="book-spine" aria-hidden="true"></div>
+          <div class="book-cast-shadow" id="book-cast-shadow" aria-hidden="true"></div>
+
+          <!-- Hardcover front cover that swings open smoothly when opening the book -->
+          <div class="book-cover-flap" id="book-cover-flap" aria-hidden="true">
+            <div class="book-cover-face book-cover-front">
+              <div class="book-cover-ornament">
+                <span class="book-cover-years">2022 — 2026</span>
+                <span class="book-cover-title">4 Years<br />of Memories</span>
+                <span class="book-cover-heart" aria-hidden="true">&#9829;</span>
+              </div>
+            </div>
+            <div class="book-cover-face book-cover-back"></div>
+          </div>
+
+          <!-- Turning paper sheet with dynamic highlight & shadow -->
+          <div class="book-flip-sheet" id="book-flip-sheet" aria-hidden="true">
+            <div class="book-sheet-face book-sheet-front" id="book-sheet-front"></div>
+            <div class="book-sheet-face book-sheet-back" id="book-sheet-back"></div>
+          </div>
+
+          <article class="book-page book-page-left" id="book-page-left" title="Previous page">
+            <div class="photo-print-frame">
+              <img id="memory-img-left" alt="Memory photo" />
+            </div>
+          </article>
+
+          <article class="book-page book-page-right" id="book-page-right" title="Next page">
+            <div class="photo-print-frame" id="right-photo-frame">
+              <img id="memory-img-right" alt="Memory photo" />
+            </div>
+            <div class="book-endpaper" id="book-dedication" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <path d="M12 20.5s-7-4.6-9.2-8.7C1.1 8.5 3.1 4.5 6.8 4.5c2 0 3.7 1.1 5.2 3 1.5-1.9 3.2-3 5.2-3 3.7 0 5.7 4 4 7.3C19 15.9 12 20.5 12 20.5z" />
+              </svg>
+            </div>
+          </article>
         </div>
-        <div class="memory-meta">
-          <span class="memory-date" id="memory-date"></span>
-          <h3 class="memory-title" id="memory-title"></h3>
-          <p class="memory-note" id="memory-note"></p>
+
+        <div class="book-footer">
           <div class="memory-nav-row">
             <button class="nav-mini-btn" id="memory-prev" type="button">&larr; Prev</button>
-            <span class="memory-index" id="memory-index">1 / 8</span>
+            <div class="book-dots" id="memory-dots" aria-hidden="true"></div>
+            <span class="memory-index" id="memory-index">1–2 / 19</span>
             <button class="nav-mini-btn" id="memory-next" type="button">Next &rarr;</button>
           </div>
         </div>
