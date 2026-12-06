@@ -7,6 +7,8 @@
   --glass-bg: rgba(20, 29, 44, 0.42);
   --glass-border: rgba(255, 232, 200, 0.24);
   --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-script: 'Great Vibes', 'Cormorant Garamond', cursive;
+  --font-handwriting: 'Marck Script', 'Cormorant Garamond', cursive;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -947,124 +949,30 @@ body[data-theme='avengers'] .studio-divider {
   pointer-events: auto;
 }
 
-.stark-tribute-card {
-  margin-top: 1.8rem;
-  padding: 1rem 1.2rem;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  display: flex;
-  align-items: center;
-  gap: 0.95rem;
-  flex-wrap: wrap;
-}
-
-.stark-reactor-icon {
-  flex-shrink: 0;
-  opacity: 0.9;
-}
-
-.stark-tribute-text {
-  flex: 1;
-  min-width: 140px;
-}
-
-.fevicol-card {
-  margin-top: 1.4rem;
-  padding: 0.85rem 1rem;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  display: flex;
-  align-items: center;
-  gap: 0.95rem;
-}
-
-.fevicol-thumb {
-  width: 62px;
-  height: 62px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  flex-shrink: 0;
-}
-
-.fevicol-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.fevicol-title {
-  font-family: var(--font-serif);
-  font-size: 1.2rem;
-  color: #fffcf7;
-  line-height: 1.2;
-}
-
-.fevicol-sub {
-  font-size: 0.78rem;
-  color: var(--text-dim);
-  margin-top: 0.2rem;
-  line-height: 1.4;
-}
-
-.stark-quote {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.45rem;
-  color: #fffcf7;
-}
-
-.stark-sub {
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent-warm);
-  margin-top: 0.15rem;
-}
-
-.stark-launch-btn {
-  padding: 0.54rem 1.05rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fffcf7;
-  font-family: var(--font-sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.stark-launch-btn:hover {
-  border-color: var(--accent-warm);
-  background: rgba(255, 255, 255, 0.14);
-}
-
 .whatsapp-letter-btn {
-  margin-top: 1rem;
+  margin-top: 1.3rem;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 0.85rem 1.2rem;
+  padding: 0.86rem 1.2rem;
   border-radius: 999px;
-  border: 1px solid rgba(255, 244, 228, 0.78);
-  background: #f4ece0;
-  color: #111520;
+  border: 1px solid rgba(58, 36, 26, 0.25);
+  background: #2f2018;
+  color: #f9f2e4;
   text-decoration: none;
   font-family: var(--font-sans);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: center;
+  box-shadow: 0 8px 20px rgba(47, 32, 24, 0.18);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .whatsapp-letter-btn:hover {
-  background: #ffffff;
+  background: #1d130e;
   transform: translateY(-1px);
 }
 
@@ -1717,55 +1625,213 @@ body[data-theme='avengers'] .studio-divider {
   border-color: var(--accent-warm);
 }
 
-/* Letter Dialog — opens like a hardcover book */
+/* Letter Dialog — Authentic Folded Ivory Stationery Paper with Wax Seal */
 .letter-dialog {
-  width: min(620px, 94vw);
-  max-height: 85dvh;
+  width: min(610px, 94vw);
+  max-height: 88dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: 2.6rem 2.2rem;
   -webkit-overflow-scrolling: touch;
-  transform-origin: left center;
-  transform: rotateY(-38deg) scale(0.94);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 32px 90px rgba(6, 10, 18, 0.65), inset 10px 0 24px rgba(8, 12, 22, 0.45);
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(196, 168, 128, 0.45);
+  background: linear-gradient(175deg, #f8f1e2 0%, #f1e6d2 49.4%, #e5d8c1 50%, #f4ebd8 50.8%, #ede0ca 100%);
+  color: #2d1f16;
+  transform-origin: center top;
+  transform: perspective(1600px) rotateX(18deg) translateY(14px) scale(0.95);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.72),
+    0 2px 0 #d6c5ab,
+    0 5px 0 #c2b093,
+    inset 0 0 42px rgba(138, 102, 62, 0.14);
 }
 
 .modal-backdrop.is-open .letter-dialog {
-  transform: rotateY(0deg) scale(1);
+  transform: perspective(1600px) rotateX(0deg) translateY(0) scale(1);
 }
 
-.letter-eyebrow {
-  font-size: 0.66rem;
-  letter-spacing: 0.24em;
-  color: var(--accent-warm);
-  margin-bottom: 0.85rem;
+.letter-paper-inner {
+  border: 1px solid rgba(135, 96, 56, 0.2);
+  border-radius: 6px;
+  padding: 2rem 2.1rem 1.85rem;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.05rem - 1px),
+    rgba(128, 92, 54, 0.085) calc(2.05rem - 1px),
+    rgba(128, 92, 54, 0.085) 2.05rem
+  );
+  background-position-y: 0.55rem;
+}
+
+.letter-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.35rem;
+}
+
+.letter-postmark {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0.3rem;
+}
+
+.postmark-ring {
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(118, 66, 52, 0.78);
+  border-bottom: 1px solid rgba(118, 66, 52, 0.3);
+  padding-bottom: 0.22rem;
+}
+
+.letter-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.letter-stamp {
+  width: 46px;
+  height: 54px;
+  background: #fbf7ee;
+  border: 1px dashed rgba(138, 66, 62, 0.55);
+  box-shadow: 0 2px 6px rgba(60, 38, 22, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(3deg);
+  color: #8f2d34;
+}
+
+.stamp-heart {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.stamp-code {
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  margin-top: 0.18rem;
+}
+
+.letter-close-btn {
+  position: static;
+  border-color: rgba(84, 58, 38, 0.24);
+  background: rgba(84, 58, 38, 0.08);
+  color: #3a271c;
+}
+
+.letter-close-btn:hover {
+  background: rgba(84, 58, 38, 0.16);
 }
 
 .letter-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-script);
   font-weight: 400;
-  font-size: clamp(1.8rem, 4vw, 2.3rem);
-  color: #fffcf8;
-  margin-bottom: 1.2rem;
+  font-size: clamp(2.45rem, 5.2vw, 3.1rem);
+  color: #26160e;
+  margin-bottom: 1.05rem;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
 }
 
 .letter-body {
   display: flex;
   flex-direction: column;
+  gap: 1.05rem;
+  font-family: var(--font-handwriting);
+  font-size: clamp(1.18rem, 2.5vw, 1.34rem);
+  line-height: 2.05rem;
+  letter-spacing: 0.01em;
+  color: #2f1f16;
+}
+
+.letter-signoff-row {
+  margin-top: 1.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  font-size: 0.94rem;
-  line-height: 1.78;
-  color: rgba(247, 244, 239, 0.92);
 }
 
 .letter-signature {
-  margin-top: 1.8rem;
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(2rem, 4.2vw, 2.5rem);
+  color: #6b2528;
+  letter-spacing: 0.02em;
+}
+
+.wax-seal {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c93b44 0%, #8e1c24 62%, #621016 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 200, 196, 0.35),
+    inset 0 -3px 6px rgba(40, 4, 8, 0.65),
+    0 5px 14px rgba(56, 12, 16, 0.36);
+  border: 2px solid rgba(255, 210, 198, 0.24);
+  display: grid;
+  place-items: center;
+  transform: rotate(-8deg);
+  flex-shrink: 0;
+}
+
+.wax-seal-monogram {
   font-family: var(--font-serif);
-  font-style: italic;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 224, 212, 0.92);
+  text-shadow: 0 1px 1px rgba(40, 4, 8, 0.75);
+}
+
+.letter-ps-note {
+  margin-top: 1.5rem;
+  padding-top: 0.95rem;
+  border-top: 1px dashed rgba(128, 92, 54, 0.26);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.letter-ps-label {
+  font-family: var(--font-script);
   font-size: 1.45rem;
-  color: var(--accent-warm);
+  color: #6b2528;
+}
+
+.letter-ps-quote {
+  font-family: var(--font-handwriting);
+  font-size: 1.25rem;
+  color: #2f2018;
+  flex: 1;
+}
+
+.letter-ps-btn {
+  padding: 0.44rem 0.92rem;
+  border-radius: 999px;
+  border: 1px solid rgba(107, 37, 40, 0.34);
+  background: rgba(107, 37, 40, 0.08);
+  color: #5e1d21;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.letter-ps-btn:hover {
+  background: rgba(107, 37, 40, 0.16);
+  border-color: #6b2528;
 }
 
 /* Mobile Responsive Overrides */
@@ -1941,7 +2007,10 @@ body[data-theme='avengers'] .studio-divider {
     padding: 1.5rem 1.2rem;
   }
   .letter-dialog {
-    padding: 2rem 1.35rem;
+    padding: 0.5rem;
+  }
+  .letter-paper-inner {
+    padding: 1.35rem 1.15rem 1.3rem;
   }
 }
 

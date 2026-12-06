@@ -10,6 +10,7 @@ export class UIController {
     this.preloaderPercent = document.getElementById('preloader-percent');
     this.enterBtn = document.getElementById('enter-btn');
     this.passwordGate = document.getElementById('password-gate');
+    this.passwordHint = document.getElementById('password-hint');
     this.passwordInputRow = document.getElementById('password-input-row');
     this.entryPasswordInput = document.getElementById('entry-password-input');
     this.passwordEyeBtn = document.getElementById('password-eye-btn');
@@ -418,15 +419,23 @@ export class UIController {
       if (this.passwordError) this.passwordError.textContent = '';
     });
 
+    let wrongAttempts = 0;
     const unlockExperience = () => {
       if (this.enterBtn.disabled) return;
       const entered = (this.entryPasswordInput?.value || '').trim().toLowerCase();
       if (entered !== 'harsha') {
+        wrongAttempts += 1;
         this.passwordInputRow?.classList.remove('is-error');
         void this.passwordInputRow?.offsetWidth;
         this.passwordInputRow?.classList.add('is-error');
+        if (this.passwordHint) {
+          this.passwordHint.textContent =
+            wrongAttempts === 1
+              ? 'Hint: It’s you and me combined — Harshit + Esha .'
+              : 'Hint: Combine Harshit + Esha — try “harsha”.';
+        }
         if (this.passwordError) {
-          this.passwordError.textContent = 'Incorrect password. Hint: it’s you and me combined.';
+          this.passwordError.textContent = 'Incorrect password — check the hint above.';
         }
         this.entryPasswordInput?.focus();
         return;
@@ -931,6 +940,7 @@ export class UIController {
     this.letterModal.classList.add('is-open');
     this.letterModal.setAttribute('aria-hidden', 'false');
     this.experience.setModalOpen(true);
+    this.soundscape.playPageTurn?.(1);
     this.soundscape.playChime(587.33, 1.5);
   }
 
